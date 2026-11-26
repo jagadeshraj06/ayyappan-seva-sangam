@@ -1,0 +1,115 @@
+import Link from "next/link";
+import { connection } from "next/server";
+import { notFound } from "next/navigation";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { Card } from "@/components/ui/Card";
+import { TypeBadge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { DeleteContributionButton } from "@/components/contributions/DeleteContributionButton";
+import { getContributionById } from "@/lib/queries";
+import {
+  formatAmountOrItems,
+  formatDate,
+  formatPhone,
+} from "@/lib/format";
+
+
+type Params = Promise<{ id: string }>;
+
+export default async function ContributionDetailPage({
+  params,
+}: {
+  params: Params;
+}) {
+  await connection();
+  const { id } = await params;
+  const contribution = await getContributionById(id);
+  if (!contribution) notFound();
+
+  return (
+    <div>
+      <PageHeader
+        title="Contribution details"
+        description={formatDate(contribution.contribution_date)}
+        actions={
+          <>
+            <Link href={`/contributions/${id}/edit`}>
+              <Button variant="secondary">Edit</Button>
+            </Link>
+            <DeleteContributionButton
+              id={id}
+              contributorName={contribution.contributors.name}
+              variant="button"
+            />
+          </>
+        }
+      />
+
+      <Card className="max-w-2xl space-y-4 p-5 sm:p-6">
+        <div className="flex items-center gap-2">
+          <TypeBadge type={contribution.contribution_type} />
+        </div>
+
+        <dl className="grid gap-4 sm:grid-cols-2">
+          <div>
+            <dt className="text-xs uppercase tracking-wide text-muted">
+              Contributor
+            </dt>
+            <dd className="mt-1">
+              <Link
+                href={`/contributors/${contribution.contributor_id}`}
+                className="font-medium text-accent hover:underline"
+              >
+                {contribution.contributors.name}
+              </Link>
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs uppercase tracking-wide text-muted">Phone</dt>
+            <dd className="mt-1">
+              {formatPhone(contribution.contributors.phone)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs uppercase tracking-wide text-muted">Date</dt>
+            <dd className="mt-1">{formatDate(contribution.contribution_date)}</dd>
+          </div>
+          <div>
+            <dt className="text-xs uppercase tracking-wide text-muted">
+              Amount / Items
+            </dt>
+            <dd className="mt-1 font-medium">
+              {formatAmountOrItems(
+                contribution.contribution_type,
+                contribution.amount != null ? Number(contribution.amount) : null,
+                contribution.contribution_items ?? []
+              )}
+            </dd>
+          </div>
+          <div className="sm:col-span-2">
+            <dt className="text-xs uppercase tracking-wide text-muted">Notes</dt>
+            <dd className="mt-1">{contribution.notes || "—"}</dd>
+          </div>
+        </dl>
+
+        {contribution.contribution_type === "goods" &&
+          (contribution.contribution_items?.length ?? 0) > 0 && (
+            <div className="border-t border-border pt-4">
+              <h3 className="text-sm font-medium">Item breakdown</h3>
+              <ul className="mt-3 space-y-2">
+                {contribution.contribution_items.map((item) => (
+                  <li
+                    key={item.id}
+                    className="rounded-md border border-border px-3 py-2 text-sm"
+                  >
+                    {item.item_name}
+                    {item.quantity != null ? ` × ${item.quantity}` : ""}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+      </Card>
+    </div>
+  );
+}

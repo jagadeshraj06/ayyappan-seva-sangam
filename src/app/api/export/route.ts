@@ -1,0 +1,107 @@
+import { NextRequest, NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { ACCESS_COOKIE, verifyAccessToken } from "@/lib/auth";
+import { getContributions, getContributorById } from "@/lib/queries";
+import {
+  contributionsToRows,
+  sortDateWise,
+  sortNameWise,
+  toCSV,
+  toXLSXBuffer,
+} from "@/lib/export";
+import type { ContributionFilters, ContributionType } from "@/lib/types";
+
+
+async function assertAccess() {
+  const jar = await cookies();
+  return verifyAccessToken(jar.get(ACCESS_COOKIE)?.value);
+}
+
+export async function GET(request: NextRequest) {
+  if (!(await assertAccess())) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { searchParams } = request.nextUrl;
+  const format = (searchParams.get("format") || "xlsx") as "xlsx" | "csv";
+  const scope = searchParams.get("scope") || "all";
+
+  const filters: ContributionFilters = {
+    name: searchParams.get("name") || undefined,
+    phone: searchParams.get("phone") || undefined,
+    type: (searchParams.get("type") as ContributionType) || undefined,
+    month: searchParams.get("month") || undefined,
+    year: searchParams.get("year") || undefined,
+    fromDate: searchParams.get("fromDate") || undefined,
+    toDate: searchParams.get("toDate") || undefined,
+    page: 1,
+    pageSize: 10000,
+  };
+
+  try {
+    let contributions;
+
+    if (scope === "contributor") {
+      const contributorId = searchParams.get("contributorId");
+      if (!contributorId) {
+        return NextResponse.json(
+          { error: "contributorId required" },
+          { status: 400 }
+        );
+      }
+      const data = await getContributorById(contributorId);
+      if (!data) {
+        return NextResponse.json({ error: "Not found" }, { status: 404 });
+      }
+      contributions = data.contributions;
+    } else if (scope === "all") {
+      const result = await getContributions({ page: 1, pageSize: 10000 });
+      contributions = result.data;
+    } else {
+      // filtered / date / name / money / goods — start from filters
+      let typeFilter = filters.type;
+      if (scope === "money") typeFilter = "money";
+      if (scope === "goods") typeFilter = "goods";
+
+      const result = await getContributions({
+        ...filters,
+        type: typeFilter,
+        page: 1,
+        pageSize: 10000,
+      });
+      contributions = result.data;
+
+      if (scope === "date") {
+        contributions = sortDateWise(contributions);
+      } else if (scope === "name") {
+        contributions = sortNameWise(contributions);
+      }
+    }
+
+    const rows = contributionsToRows(contributions);
+    const stamp = new Date().toISOString().slice(0, 10);
+    const filename = `sri-sabari-giri-vasan-ayyappan-seva-sangam-${scope}-${stamp}`;
+
+    if (format === "csv") {
+      const csv = toCSV(rows);
+      return new NextResponse(csv, {
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": `attachment; filename="${filename}.csv"`,
+        },
+      });
+    }
+
+    const buffer = toXLSXBuffer(rows);
+    return new NextResponse(new Uint8Array(buffer), {
+      headers: {
+        "Content-Type":
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition": `attachment; filename="${filename}.xlsx"`,
+      },
+    });
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "Export failed";
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}

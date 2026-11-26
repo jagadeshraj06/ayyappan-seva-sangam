@@ -1,0 +1,109 @@
+import { Button } from "@/components/ui/Button";
+
+export function PurchaseFilters({
+  values,
+}: {
+  values: Record<string, string | undefined>;
+}) {
+  return (
+    <div className="rounded-lg border border-border bg-white p-4 sm:p-5">
+      <form
+        method="get"
+        action="/purchases"
+        className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+      >
+        <label className="flex flex-col gap-1.5 text-sm">
+          <span className="font-medium">Item name</span>
+          <input
+            name="item"
+            defaultValue={values.item ?? ""}
+            placeholder="Search item"
+            className="rounded-md border border-border-strong px-3 py-2.5"
+          />
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm">
+          <span className="font-medium">Vendor</span>
+          <input
+            name="vendor"
+            defaultValue={values.vendor ?? ""}
+            placeholder="Search vendor"
+            className="rounded-md border border-border-strong px-3 py-2.5"
+          />
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm">
+          <span className="font-medium">Payment status</span>
+          <select
+            name="status"
+            defaultValue={values.status ?? ""}
+            className="rounded-md border border-border-strong px-3 py-2.5"
+          >
+            <option value="">All statuses</option>
+            <option value="paid">Paid</option>
+            <option value="partially_paid">Partially Paid</option>
+            <option value="pending">Pending</option>
+            <option value="overdue">Overdue</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm">
+          <span className="font-medium">Quick filter</span>
+          <select
+            name="quick"
+            defaultValue={values.quick ?? ""}
+            className="rounded-md border border-border-strong px-3 py-2.5"
+          >
+            <option value="">None</option>
+            <option value="pending">Pending only</option>
+            <option value="overdue">Overdue only</option>
+          </select>
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm">
+          <span className="font-medium">Purchase from</span>
+          <input
+            type="date"
+            name="fromDate"
+            defaultValue={values.fromDate ?? ""}
+            className="rounded-md border border-border-strong px-3 py-2.5"
+          />
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm">
+          <span className="font-medium">Purchase to</span>
+          <input
+            type="date"
+            name="toDate"
+            defaultValue={values.toDate ?? ""}
+            className="rounded-md border border-border-strong px-3 py-2.5"
+          />
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm">
+          <span className="font-medium">Due from</span>
+          <input
+            type="date"
+            name="dueFrom"
+            defaultValue={values.dueFrom ?? ""}
+            className="rounded-md border border-border-strong px-3 py-2.5"
+          />
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm">
+          <span className="font-medium">Due to</span>
+          <input
+            type="date"
+            name="dueTo"
+            defaultValue={values.dueTo ?? ""}
+            className="rounded-md border border-border-strong px-3 py-2.5"
+          />
+        </label>
+        <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-4">
+          <Button type="submit" className="w-full sm:w-auto">
+            Apply filters
+          </Button>
+          <a
+            href="/purchases"
+            className="inline-flex items-center justify-center rounded-md border border-border-strong px-4 py-2.5 text-sm font-medium hover:bg-surface"
+          >
+            Clear
+          </a>
+        </div>
+      </form>
+    </div>
+  );
+}

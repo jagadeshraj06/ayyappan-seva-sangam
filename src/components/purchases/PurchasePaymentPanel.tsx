@@ -1,0 +1,143 @@
+"use client";
+
+import { useEffect, useState, useTransition } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { AddPaymentForm } from "./AddPaymentForm";
+import { Button } from "@/components/ui/Button";
+import { ConfirmModal } from "@/components/ui/Modal";
+import { deletePurchasePayment } from "@/actions/purchases";
+import type { PurchasePayment } from "@/lib/types";
+import {
+  formatCurrency,
+  formatDate,
+  formatPaymentMethod,
+} from "@/lib/format";
+
+export function PurchasePaymentPanel({
+  purchaseId,
+  pendingAmount,
+  payments,
+  receiptUrls,
+}: {
+  purchaseId: string;
+  pendingAmount: number;
+  payments: PurchasePayment[];
+  receiptUrls?: Record<string, string | null>;
+}) {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const [showForm, setShowForm] = useState(false);
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  useEffect(() => {
+    if (searchParams.get("pay") === "1") {
+      setShowForm(true);
+    }
+  }, [searchParams]);
+
+  const onDelete = () => {
+    if (!deleteId) return;
+    setError(null);
+    startTransition(async () => {
+      const result = await deletePurchasePayment(deleteId);
+      if (!result.success) {
+        setError(result.error ?? "Failed to delete payment");
+        return;
+      }
+      setDeleteId(null);
+      router.refresh();
+    });
+  };
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h3 className="font-[family-name:var(--font-display)] text-lg font-semibold">
+          Payment history
+        </h3>
+        {pendingAmount > 0 && (
+          <Button
+            size="sm"
+            variant={showForm ? "secondary" : "primary"}
+            onClick={() => setShowForm((v) => !v)}
+          >
+            {showForm ? "Hide form" : "+ Add Payment"}
+          </Button>
+        )}
+      </div>
+
+      {showForm && pendingAmount > 0 && (
+        <div className="rounded-md border border-border bg-surface p-4">
+          <AddPaymentForm
+            purchaseId={purchaseId}
+            pendingAmount={pendingAmount}
+            onDone={() => setShowForm(false)}
+          />
+        </div>
+      )}
+
+      {payments.length === 0 ? (
+        <p className="text-sm text-muted">No payments recorded yet.</p>
+      ) : (
+        <ul className="divide-y divide-border rounded-md border border-border">
+          {payments.map((p) => {
+            const url = receiptUrls?.[p.id];
+            return (
+              <li
+                key={p.id}
+                className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div>
+                  <p className="font-medium">{formatCurrency(Number(p.amount))}</p>
+                  <p className="text-sm text-muted">
+                    {formatDate(p.payment_date)} ·{" "}
+                    {formatPaymentMethod(p.payment_method)}
+                    {p.notes ? ` · ${p.notes}` : ""}
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 text-sm">
+                  {url && (
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-accent hover:underline"
+                    >
+                      Receipt
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    className="text-danger hover:underline"
+                    onClick={() => setDeleteId(p.id)}
+                  >
+                    Delete
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <ConfirmModal
+        open={!!deleteId}
+        title="Delete payment?"
+        description="Remove this payment record? Totals will recalculate automatically."
+        loading={pending}
+        onConfirm={onDelete}
+        onCancel={() => {
+          if (!pending) {
+            setDeleteId(null);
+            setError(null);
+          }
+        }}
+      />
+      {error && (
+        <p className="text-sm text-danger">{error}</p>
+      )}
+    </div>
+  );
+}
