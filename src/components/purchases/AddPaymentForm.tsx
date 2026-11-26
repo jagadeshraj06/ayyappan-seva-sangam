@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
@@ -11,6 +10,7 @@ import { ConfirmModal } from "@/components/ui/Modal";
 import { addPurchasePayment } from "@/actions/purchases";
 import type { PaymentMethod } from "@/lib/types";
 import { formatCurrency, todayISODate } from "@/lib/format";
+import { useDataStore } from "@/lib/data-store";
 
 const methodOptions = [
   { value: "cash", label: "Cash" },
@@ -28,7 +28,7 @@ export function AddPaymentForm({
   pendingAmount: number;
   onDone?: () => void;
 }) {
-  const router = useRouter();
+  const { refresh } = useDataStore();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [amount, setAmount] = useState(
@@ -82,7 +82,7 @@ export function AddPaymentForm({
       setAmount("");
       setNotes("");
       setReceiptFile(null);
-      router.refresh();
+      await refresh();
       onDone?.();
     });
   };

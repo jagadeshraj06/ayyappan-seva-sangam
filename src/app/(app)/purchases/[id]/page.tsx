@@ -1,7 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { Suspense } from "react";
-import { connection } from "next/server";
-import { notFound } from "next/navigation";
+import { useParams, notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -10,19 +11,14 @@ import { Alert } from "@/components/ui/Alert";
 import { DeletePurchaseButton } from "@/components/purchases/DeletePurchaseButton";
 import { PaymentProgress } from "@/components/purchases/PaymentProgress";
 import { PurchasePaymentPanel } from "@/components/purchases/PurchasePaymentPanel";
-import { getPurchaseById } from "@/lib/purchases";
+import { useDataStore } from "@/lib/data-store";
 import { formatCurrency, formatDate } from "@/lib/format";
 
-type Params = Promise<{ id: string }>;
+export default function PurchaseDetailPage() {
+  const params = useParams<{ id: string }>();
+  const { getPurchase } = useDataStore();
+  const purchase = getPurchase(params.id);
 
-export default async function PurchaseDetailPage({
-  params,
-}: {
-  params: Params;
-}) {
-  await connection();
-  const { id } = await params;
-  const purchase = await getPurchaseById(id);
   if (!purchase) notFound();
 
   return (
@@ -32,11 +28,14 @@ export default async function PurchaseDetailPage({
         description={purchase.vendor_name}
         actions={
           <>
-            <Link href={`/purchases/${id}/edit`}>
+            <Link
+              href={`/purchases/${params.id}/edit`}
+              className="inline-block cursor-pointer"
+            >
               <Button variant="secondary">Edit</Button>
             </Link>
             <DeletePurchaseButton
-              id={id}
+              id={params.id}
               itemName={purchase.item_name}
               variant="button"
             />

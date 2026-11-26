@@ -10,6 +10,7 @@ import { Alert } from "@/components/ui/Alert";
 import { createPurchase, updatePurchase } from "@/actions/purchases";
 import type { PaymentMethod, PurchaseComputed } from "@/lib/types";
 import { formatCurrency, todayISODate } from "@/lib/format";
+import { useDataStore } from "@/lib/data-store";
 
 const methodOptions = [
   { value: "cash", label: "Cash" },
@@ -26,6 +27,7 @@ export function PurchaseForm({
   initial?: PurchaseComputed;
 }) {
   const router = useRouter();
+  const { refresh } = useDataStore();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -72,8 +74,8 @@ export function PurchaseForm({
           setError(result.error ?? "Failed to update");
           return;
         }
+        await refresh();
         router.push(`/purchases/${initial.id}`);
-        router.refresh();
         return;
       }
 
@@ -95,8 +97,8 @@ export function PurchaseForm({
         setError(result.error ?? "Failed to save");
         return;
       }
+      await refresh();
       router.push(`/purchases/${result.data?.id}`);
-      router.refresh();
     });
   };
 

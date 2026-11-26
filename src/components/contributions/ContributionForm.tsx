@@ -7,13 +7,12 @@ import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
-import {
-  createContribution,
-  searchContributorsAction,
-  updateContribution,
-} from "@/actions/contributions";
+import { createContribution, updateContribution } from "@/actions/contributions";
 import type { ContributionType, ContributionWithRelations } from "@/lib/types";
-import { todayISODate, formatPhone } from "@/lib/format";
+import { todayISODate, formatPhone, digitsOnly } from "@/lib/format";
+import { useDataStore } from "@/lib/data-store";
+import { searchContributorsLocal } from "@/lib/data-selectors";
+import { phoneSchema } from "@/lib/validations";
 
 type GoodsRow = {
   key: string;
@@ -44,13 +43,16 @@ export function ContributionForm({
   initial?: ContributionWithRelations;
 }) {
   const router = useRouter();
+  const { refresh, contributors, contributions } = useDataStore();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
   const [contributorId, setContributorId] = useState(initial?.contributor_id ?? "");
   const [name, setName] = useState(initial?.contributors.name ?? "");
-  const [phone, setPhone] = useState(initial?.contributors.phone ?? "");
+  const [phone, setPhone] = useState(
+    digitsOnly(initial?.contributors.phone ?? "").slice(0, 10)
+  );
   const [type, setType] = useState<ContributionType>(
     initial?.contribution_type ?? "money"
   );
@@ -81,22 +83,15 @@ export function ContributionForm({
       setHits([]);
       return;
     }
-    const t = setTimeout(async () => {
-      try {
-        const results = await searchContributorsAction(q);
-        setHits(results);
-        setShowHits(true);
-      } catch {
-        setHits([]);
-      }
-    }, 250);
-    return () => clearTimeout(t);
-  }, [name, mode]);
+    const results = searchContributorsLocal(contributors, contributions, q);
+    setHits(results);
+    setShowHits(true);
+  }, [name, mode, contributors, contributions]);
 
   const selectContributor = (hit: SearchHit) => {
     setContributorId(hit.id);
     setName(hit.name);
-    setPhone(hit.phone ?? "");
+    setPhone(digitsOnly(hit.phone ?? "").slice(0, 10));
     setShowHits(false);
   };
 
@@ -105,10 +100,16 @@ export function ContributionForm({
     setError(null);
     setSuccess(null);
 
+    const phoneCheck = phoneSchema.safeParse(phone);
+    if (!phoneCheck.success) {
+      setError(phoneCheck.error.issues[0]?.message ?? "Invalid phone number");
+      return;
+    }
+
     const payload = {
       contributor_id: contributorId || null,
       contributor_name: name,
-      phone: phone || null,
+      phone: phoneCheck.data,
       contribution_type: type,
       amount: type === "money" ? Number(amount) : null,
       contribution_date: date,
@@ -138,7 +139,7 @@ export function ContributionForm({
       setSuccess(
         mode === "edit" ? "Contribution updated." : "Contribution saved."
       );
-      router.refresh();
+      await refresh();
       if (mode === "create") {
         router.push(`/contributions/${result.data?.id}`);
       } else {
@@ -208,11 +209,15 @@ export function ContributionForm({
         </div>
 
         <Input
-          label="Phone Number (optional)"
+          label="Phone Number"
+          required
           value={phone}
-          onChange={(e) => setPhone(e.target.value)}
+          onChange={(e) => setPhone(digitsOnly(e.target.value).slice(0, 10))}
           placeholder="10-digit mobile number"
-          inputMode="tel"
+          inputMode="numeric"
+          pattern="\d{10}"
+          maxLength={10}
+          autoComplete="tel"
         />
 
         <fieldset>
@@ -230,7 +235,7 @@ export function ContributionForm({
                 key={value}
                 type="button"
                 onClick={() => setType(value)}
-                className={`rounded-md border px-4 py-2.5 text-sm font-medium transition-colors ${
+                className={`cursor-pointer rounded-md border px-4 py-2.5 text-sm font-medium transition-[colors,transform] duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] ${
                   type === value
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-border-strong bg-white text-muted hover:bg-surface"
@@ -325,7 +330,7 @@ export function ContributionForm({
             <button
               type="button"
               onClick={() => setItems((prev) => [...prev, emptyItem()])}
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-accent hover:underline"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1.5 text-sm font-medium text-accent transition-[colors,transform] duration-200 ease-out hover:scale-[1.04] hover:bg-accent-soft active:scale-[0.98]"
             >
               <Plus className="h-4 w-4" />
               Add another item

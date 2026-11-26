@@ -1,21 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { Menu, X } from "lucide-react";
 import { BRAND_NAME } from "@/lib/brand";
+import { DataProvider, useDataStore } from "@/lib/data-store";
 import { Sidebar } from "./Sidebar";
+import { Alert } from "@/components/ui/Alert";
+import { Button } from "@/components/ui/Button";
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+function AppContent({ children }: { children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  const { loaded, error, refresh } = useDataStore();
 
   return (
     <div className="min-h-screen bg-surface">
-      {/* Desktop sidebar */}
       <div className="fixed inset-y-0 left-0 z-30 hidden w-[var(--sidebar-width)] lg:block">
         <Sidebar />
       </div>
 
-      {/* Mobile drawer */}
       {open && (
         <div className="fixed inset-0 z-40 lg:hidden">
           <button
@@ -48,9 +50,41 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </header>
 
         <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
-          {children}
+          {!loaded ? (
+            error ? (
+              <div className="space-y-4">
+                <Alert variant="error">{error}</Alert>
+                <Button onClick={() => void refresh()}>Retry</Button>
+              </div>
+            ) : (
+              <div className="flex min-h-[40vh] flex-col items-center justify-center gap-3 text-center">
+                <p className="font-[family-name:var(--font-display)] text-lg font-semibold">
+                  Loading records…
+                </p>
+                <p className="text-sm text-muted">
+                  Fetching all data once so tab switches stay fast
+                </p>
+              </div>
+            )
+          ) : (
+            <Suspense
+              fallback={
+                <p className="text-sm text-muted">Opening page…</p>
+              }
+            >
+              {children}
+            </Suspense>
+          )}
         </main>
       </div>
     </div>
+  );
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  return (
+    <DataProvider>
+      <AppContent>{children}</AppContent>
+    </DataProvider>
   );
 }

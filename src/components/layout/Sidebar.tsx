@@ -56,8 +56,9 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             <Link
               key={item.href}
               href={item.href}
+              prefetch={false}
               onClick={onNavigate}
-              className={`flex items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors ${
+              className={`flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-[colors,transform] duration-200 ease-out hover:scale-[1.02] active:scale-[0.99] ${
                 active
                   ? "bg-accent-soft font-medium text-accent"
                   : "text-muted hover:bg-surface hover:text-foreground"
@@ -74,7 +75,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         <form action={lockApp}>
           <button
             type="submit"
-            className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm text-muted hover:bg-surface hover:text-foreground"
+            className="flex w-full cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm text-muted transition-[colors,transform] duration-200 ease-out hover:scale-[1.02] hover:bg-surface hover:text-foreground active:scale-[0.99]"
           >
             <Lock className="h-4 w-4" strokeWidth={1.75} />
             Private access · Lock

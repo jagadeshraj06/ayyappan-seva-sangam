@@ -1,37 +1,21 @@
+"use client";
+
 import Link from "next/link";
-import { connection } from "next/server";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { StatCard, Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { ContributionsTable } from "@/components/contributions/ContributionsTable";
-import { Alert } from "@/components/ui/Alert";
-import { getDashboardStats, getRecentContributions } from "@/lib/queries";
+import { useDataStore } from "@/lib/data-store";
+import {
+  selectDashboardStats,
+  selectRecentContributions,
+} from "@/lib/data-selectors";
 import { formatCurrency } from "@/lib/format";
-import type { ContributionWithRelations, DashboardStats } from "@/lib/types";
 
-export default async function DashboardPage() {
-  await connection();
-
-  let stats: DashboardStats;
-  let recent: ContributionWithRelations[];
-  let error: string | null = null;
-
-  try {
-    [stats, recent] = await Promise.all([
-      getDashboardStats(),
-      getRecentContributions(8),
-    ]);
-  } catch (e) {
-    error = e instanceof Error ? e.message : "Failed to load dashboard";
-    stats = {
-      totalAmountReceived: 0,
-      totalContributors: 0,
-      totalCashAmount: 0,
-      totalCashCount: 0,
-      totalGoodsCount: 0,
-    };
-    recent = [];
-  }
+export default function DashboardPage() {
+  const { contributions, contributors } = useDataStore();
+  const stats = selectDashboardStats(contributions, contributors);
+  const recent = selectRecentContributions(contributions, 8);
 
   return (
     <div>
@@ -39,20 +23,11 @@ export default async function DashboardPage() {
         title="Dashboard"
         description="Overview of all contributions received"
         actions={
-          <Link href="/contributions/new">
+          <Link href="/contributions/new" className="inline-block cursor-pointer">
             <Button>+ Add Contribution</Button>
           </Link>
         }
       />
-
-      {error && (
-        <div className="mb-6">
-          <Alert variant="error">
-            Could not load data from Supabase: {error}. Check your environment
-            variables and that the schema migration has been applied.
-          </Alert>
-        </div>
-      )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard

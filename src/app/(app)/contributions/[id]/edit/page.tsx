@@ -1,28 +1,27 @@
-import { connection } from "next/server";
-import { notFound } from "next/navigation";
+"use client";
+
+import { useParams, notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { Card } from "@/components/ui/Card";
 import { ContributionForm } from "@/components/contributions/ContributionForm";
-import { getContributionById } from "@/lib/queries";
+import { useDataStore } from "@/lib/data-store";
 
-type Params = Promise<{ id: string }>;
+export default function EditContributionPage() {
+  const params = useParams<{ id: string }>();
+  const { getContribution } = useDataStore();
+  const contribution = getContribution(params.id);
 
-export default async function EditContributionPage({
-  params,
-}: {
-  params: Params;
-}) {
-  await connection();
-  const { id } = await params;
-  const contribution = await getContributionById(id);
   if (!contribution) notFound();
 
   return (
     <div>
       <PageHeader
         title="Edit Contribution"
-        description={`Updating record for ${contribution.contributors.name}`}
+        description={contribution.contributors.name}
       />
-      <ContributionForm mode="edit" initial={contribution} />
+      <Card className="p-5 sm:p-6">
+        <ContributionForm mode="edit" initial={contribution} />
+      </Card>
     </div>
   );
 }

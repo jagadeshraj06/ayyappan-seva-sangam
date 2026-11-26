@@ -1,57 +1,39 @@
+"use client";
+
+import { useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
-import { Alert } from "@/components/ui/Alert";
 import { Pagination } from "@/components/ui/Pagination";
 import { ContributionFilters } from "@/components/contributions/ContributionFilters";
 import { ContributionsTable } from "@/components/contributions/ContributionsTable";
-import { getContributions } from "@/lib/queries";
+import { useDataStore } from "@/lib/data-store";
+import { filterContributions } from "@/lib/data-selectors";
 import type { ContributionType } from "@/lib/types";
 
-
-type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
-function first(v: string | string[] | undefined): string | undefined {
-  if (Array.isArray(v)) return v[0];
-  return v;
-}
-
-export default async function ContributionsPage({
-  searchParams,
-}: {
-  searchParams: SearchParams;
-}) {
-  const sp = await searchParams;
-  const filters = {
-    name: first(sp.name),
-    phone: first(sp.phone),
-    type: (first(sp.type) as ContributionType | undefined) || undefined,
-    month: first(sp.month),
-    year: first(sp.year),
-    fromDate: first(sp.fromDate),
-    toDate: first(sp.toDate),
-    page: Number(first(sp.page) || "1"),
-    pageSize: 20,
-  };
+export default function ContributionsPage() {
+  const searchParams = useSearchParams();
+  const { contributions } = useDataStore();
 
   const filterValues = {
-    name: filters.name,
-    phone: filters.phone,
-    type: filters.type,
-    month: filters.month,
-    year: filters.year,
-    fromDate: filters.fromDate,
-    toDate: filters.toDate,
+    name: searchParams.get("name") || undefined,
+    phone: searchParams.get("phone") || undefined,
+    type: (searchParams.get("type") as ContributionType | undefined) || undefined,
+    month: searchParams.get("month") || undefined,
+    year: searchParams.get("year") || undefined,
+    fromDate: searchParams.get("fromDate") || undefined,
+    toDate: searchParams.get("toDate") || undefined,
   };
 
-  let result;
-  let error: string | null = null;
-
-  try {
-    result = await getContributions(filters);
-  } catch (e) {
-    error = e instanceof Error ? e.message : "Failed to load contributions";
-    result = { data: [], total: 0, page: 1, pageSize: 20, totalPages: 0 };
-  }
+  const result = useMemo(
+    () =>
+      filterContributions(contributions, {
+        ...filterValues,
+        page: Number(searchParams.get("page") || "1"),
+        pageSize: 20,
+      }),
+    [contributions, searchParams]
+  );
 
   const hasFilters = Object.values(filterValues).some(Boolean);
 
@@ -68,12 +50,6 @@ export default async function ContributionsPage({
         Showing {result.data.length} of {result.total} records
         {hasFilters ? " · filters work together" : ""}
       </div>
-
-      {error && (
-        <div className="mt-4">
-          <Alert variant="error">{error}</Alert>
-        </div>
-      )}
 
       <Card className="mt-4 overflow-hidden">
         <ContributionsTable contributions={result.data} />

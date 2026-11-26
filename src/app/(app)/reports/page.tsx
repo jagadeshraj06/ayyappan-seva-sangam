@@ -1,48 +1,30 @@
+"use client";
+
+import { useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, StatCard } from "@/components/ui/Card";
-import { Alert } from "@/components/ui/Alert";
-import { getReportData } from "@/lib/queries";
+import { useDataStore } from "@/lib/data-store";
+import { selectReportData } from "@/lib/data-selectors";
 import { formatCurrency, formatDate, formatPhone } from "@/lib/format";
-
-
-type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
-function first(v: string | string[] | undefined): string | undefined {
-  if (Array.isArray(v)) return v[0];
-  return v;
-}
 
 const currentYear = new Date().getFullYear();
 
-export default async function ReportsPage({
-  searchParams,
-}: {
-  searchParams: SearchParams;
-}) {
-  const sp = await searchParams;
+export default function ReportsPage() {
+  const searchParams = useSearchParams();
+  const { contributions } = useDataStore();
+
   const filters = {
-    fromDate: first(sp.fromDate),
-    toDate: first(sp.toDate),
-    year: first(sp.year),
-    month: first(sp.month),
+    fromDate: searchParams.get("fromDate") || undefined,
+    toDate: searchParams.get("toDate") || undefined,
+    year: searchParams.get("year") || undefined,
+    month: searchParams.get("month") || undefined,
   };
 
-  let report;
-  let error: string | null = null;
-
-  try {
-    report = await getReportData(filters);
-  } catch (e) {
-    error = e instanceof Error ? e.message : "Failed to load reports";
-    report = {
-      contributions: [],
-      totalMoney: 0,
-      contributorWise: [],
-      dateWise: [],
-      goodsItems: [],
-      monthly: [],
-    };
-  }
+  const report = useMemo(
+    () => selectReportData(contributions, filters),
+    [contributions, searchParams]
+  );
 
   const qs = new URLSearchParams();
   Object.entries(filters).forEach(([k, v]) => {
@@ -128,7 +110,7 @@ export default async function ReportsPage({
           <div className="flex items-end gap-2">
             <button
               type="submit"
-              className="rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-white hover:bg-accent-hover"
+              className="cursor-pointer rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-white transition-[colors,transform,box-shadow] duration-200 ease-out hover:scale-[1.04] hover:bg-accent-hover hover:shadow-md active:scale-[0.98]"
             >
               Apply
             </button>
@@ -171,12 +153,6 @@ export default async function ReportsPage({
           ))}
         </div>
       </Card>
-
-      {error && (
-        <div className="mb-6">
-          <Alert variant="error">{error}</Alert>
-        </div>
-      )}
 
       <div className="mb-6 grid gap-4 sm:grid-cols-2">
         <StatCard

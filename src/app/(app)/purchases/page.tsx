@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
-import { connection } from "next/server";
+import { useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, StatCard } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -7,75 +10,46 @@ import { Alert } from "@/components/ui/Alert";
 import { Pagination } from "@/components/ui/Pagination";
 import { PurchaseFilters } from "@/components/purchases/PurchaseFilters";
 import { PurchasesTable } from "@/components/purchases/PurchasesTable";
-import {
-  getPurchaseDashboardStats,
-  getPurchases,
-} from "@/lib/purchases";
+import { useDataStore } from "@/lib/data-store";
+import { filterPurchases, selectPurchaseStats } from "@/lib/data-selectors";
 import { formatCurrency } from "@/lib/format";
-import type { PaymentStatus, PurchaseDashboardStats } from "@/lib/types";
+import type { PaymentStatus } from "@/lib/types";
 
-type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
-function first(v: string | string[] | undefined): string | undefined {
-  if (Array.isArray(v)) return v[0];
-  return v;
-}
-
-export default async function PurchasesPage({
-  searchParams,
-}: {
-  searchParams: SearchParams;
-}) {
-  await connection();
-  const sp = await searchParams;
-  const quick = first(sp.quick);
+export default function PurchasesPage() {
+  const searchParams = useSearchParams();
+  const { purchases } = useDataStore();
+  const quick = searchParams.get("quick") || undefined;
 
   const filterValues = {
-    item: first(sp.item),
-    vendor: first(sp.vendor),
-    status: first(sp.status),
-    fromDate: first(sp.fromDate),
-    toDate: first(sp.toDate),
-    dueFrom: first(sp.dueFrom),
-    dueTo: first(sp.dueTo),
+    item: searchParams.get("item") || undefined,
+    vendor: searchParams.get("vendor") || undefined,
+    status: searchParams.get("status") || undefined,
+    fromDate: searchParams.get("fromDate") || undefined,
+    toDate: searchParams.get("toDate") || undefined,
+    dueFrom: searchParams.get("dueFrom") || undefined,
+    dueTo: searchParams.get("dueTo") || undefined,
     quick,
   };
 
-  const filters = {
-    item: filterValues.item,
-    vendor: filterValues.vendor,
-    status: (filterValues.status as PaymentStatus | undefined) || undefined,
-    fromDate: filterValues.fromDate,
-    toDate: filterValues.toDate,
-    dueFrom: filterValues.dueFrom,
-    dueTo: filterValues.dueTo,
-    pendingOnly: quick === "pending",
-    overdueOnly: quick === "overdue",
-    page: Number(first(sp.page) || "1"),
-    pageSize: 20,
-  };
+  const stats = useMemo(() => selectPurchaseStats(purchases), [purchases]);
 
-  let stats: PurchaseDashboardStats;
-  let result;
-  let error: string | null = null;
-
-  try {
-    [stats, result] = await Promise.all([
-      getPurchaseDashboardStats(),
-      getPurchases(filters),
-    ]);
-  } catch (e) {
-    error = e instanceof Error ? e.message : "Failed to load purchases";
-    stats = {
-      totalPurchases: 0,
-      totalPurchaseValue: 0,
-      totalAmountPaid: 0,
-      totalPendingAmount: 0,
-      overdueCount: 0,
-      dueSoonCount: 0,
-    };
-    result = { data: [], total: 0, page: 1, pageSize: 20, totalPages: 0 };
-  }
+  const result = useMemo(
+    () =>
+      filterPurchases(purchases, {
+        item: filterValues.item,
+        vendor: filterValues.vendor,
+        status: (filterValues.status as PaymentStatus | undefined) || undefined,
+        fromDate: filterValues.fromDate,
+        toDate: filterValues.toDate,
+        dueFrom: filterValues.dueFrom,
+        dueTo: filterValues.dueTo,
+        pendingOnly: quick === "pending",
+        overdueOnly: quick === "overdue",
+        page: Number(searchParams.get("page") || "1"),
+        pageSize: 20,
+      }),
+    [purchases, searchParams, quick]
+  );
 
   return (
     <div>
@@ -83,20 +57,11 @@ export default async function PurchasesPage({
         title="Purchases & Payments"
         description="Track Sangam purchases, installments, and pending balances"
         actions={
-          <Link href="/purchases/new">
+          <Link href="/purchases/new" className="inline-block cursor-pointer">
             <Button>+ Add Purchase</Button>
           </Link>
         }
       />
-
-      {error && (
-        <div className="mb-6">
-          <Alert variant="error">
-            Could not load purchases: {error}. If this is the first time, run
-            the purchases SQL migration in Supabase.
-          </Alert>
-        </div>
-      )}
 
       {(stats.overdueCount > 0 || stats.dueSoonCount > 0) && (
         <div className="mb-6 space-y-2">

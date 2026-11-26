@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { AddPaymentForm } from "./AddPaymentForm";
 import { Button } from "@/components/ui/Button";
 import { ConfirmModal } from "@/components/ui/Modal";
@@ -12,6 +12,7 @@ import {
   formatDate,
   formatPaymentMethod,
 } from "@/lib/format";
+import { useDataStore } from "@/lib/data-store";
 
 export function PurchasePaymentPanel({
   purchaseId,
@@ -25,7 +26,7 @@ export function PurchasePaymentPanel({
   receiptUrls?: Record<string, string | null>;
 }) {
   const searchParams = useSearchParams();
-  const router = useRouter();
+  const { refresh } = useDataStore();
   const [showForm, setShowForm] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +48,7 @@ export function PurchasePaymentPanel({
         return;
       }
       setDeleteId(null);
-      router.refresh();
+      await refresh();
     });
   };
 

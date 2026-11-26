@@ -249,6 +249,21 @@ export async function deleteContribution(id: string): Promise<ActionResult> {
     const { error } = await supabase.from("contributions").delete().eq("id", id);
     if (error) return { success: false, error: error.message };
 
+    // Remove contributor if they have no contributions left
+    if (existing.contributor_id) {
+      const { count, error: countErr } = await supabase
+        .from("contributions")
+        .select("id", { count: "exact", head: true })
+        .eq("contributor_id", existing.contributor_id);
+
+      if (!countErr && (count ?? 0) === 0) {
+        await supabase
+          .from("contributors")
+          .delete()
+          .eq("id", existing.contributor_id);
+      }
+    }
+
     revalidateContributionPaths(existing.contributor_id, id);
     return { success: true };
   } catch (e) {

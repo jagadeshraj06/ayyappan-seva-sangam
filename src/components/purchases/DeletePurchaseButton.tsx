@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ConfirmModal } from "@/components/ui/Modal";
 import { deletePurchase } from "@/actions/purchases";
+import { useDataStore } from "@/lib/data-store";
 
 export function DeletePurchaseButton({
   id,
@@ -18,6 +19,7 @@ export function DeletePurchaseButton({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const router = useRouter();
+  const { refresh } = useDataStore();
 
   const onConfirm = () => {
     setError(null);
@@ -28,7 +30,7 @@ export function DeletePurchaseButton({
         return;
       }
       setOpen(false);
-      router.refresh();
+      await refresh();
       router.push("/purchases");
     });
   };
@@ -40,8 +42,8 @@ export function DeletePurchaseButton({
         onClick={() => setOpen(true)}
         className={
           variant === "link"
-            ? "text-sm text-danger hover:underline"
-            : "rounded-md border border-red-200 bg-danger-soft px-4 py-2.5 text-sm font-medium text-danger hover:bg-red-100"
+            ? "cursor-pointer text-sm text-danger transition-transform duration-200 hover:scale-[1.04] hover:underline active:scale-[0.98]"
+            : "cursor-pointer rounded-md border border-red-200 bg-danger-soft px-4 py-2.5 text-sm font-medium text-danger transition-[colors,transform,box-shadow] duration-200 ease-out hover:scale-[1.04] hover:bg-red-100 hover:shadow-sm active:scale-[0.98]"
         }
       >
         Delete

@@ -1,38 +1,33 @@
+"use client";
+
 import Link from "next/link";
+import { useMemo } from "react";
+import { useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
-import { Alert } from "@/components/ui/Alert";
 import { Pagination } from "@/components/ui/Pagination";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { getContributors } from "@/lib/queries";
+import { useDataStore } from "@/lib/data-store";
+import { selectContributorSummaries } from "@/lib/data-selectors";
 import { formatCurrency, formatDate, formatPhone } from "@/lib/format";
 
+export default function ContributorsPage() {
+  const searchParams = useSearchParams();
+  const { contributors, contributions } = useDataStore();
+  const search = searchParams.get("q") ?? "";
+  const page = Number(searchParams.get("page") || "1");
 
-type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
-function first(v: string | string[] | undefined): string | undefined {
-  if (Array.isArray(v)) return v[0];
-  return v;
-}
-
-export default async function ContributorsPage({
-  searchParams,
-}: {
-  searchParams: SearchParams;
-}) {
-  const sp = await searchParams;
-  const search = first(sp.q) ?? "";
-  const page = Number(first(sp.page) || "1");
-
-  let result;
-  let error: string | null = null;
-
-  try {
-    result = await getContributors(search, page, 20);
-  } catch (e) {
-    error = e instanceof Error ? e.message : "Failed to load contributors";
-    result = { data: [], total: 0, page: 1, pageSize: 20, totalPages: 0 };
-  }
+  const result = useMemo(
+    () =>
+      selectContributorSummaries(
+        contributors,
+        contributions,
+        search,
+        page,
+        20
+      ),
+    [contributors, contributions, search, page]
+  );
 
   return (
     <div>
@@ -50,17 +45,11 @@ export default async function ContributorsPage({
         />
         <button
           type="submit"
-          className="rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-white hover:bg-accent-hover"
+          className="cursor-pointer rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-white transition-[colors,transform,box-shadow] duration-200 ease-out hover:scale-[1.04] hover:bg-accent-hover hover:shadow-md active:scale-[0.98]"
         >
           Search
         </button>
       </form>
-
-      {error && (
-        <div className="mb-4">
-          <Alert variant="error">{error}</Alert>
-        </div>
-      )}
 
       <Card className="overflow-hidden">
         {result.data.length === 0 ? (

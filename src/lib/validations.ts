@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+export const phoneSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{10}$/, "Phone number must be exactly 10 digits");
+
 export const goodsItemSchema = z.object({
   item_name: z.string().trim().min(1, "Item name is required"),
   quantity: z.coerce.number().positive().nullable().optional(),
@@ -9,12 +14,7 @@ export const contributionSchema = z
   .object({
     contributor_id: z.string().uuid().optional().nullable(),
     contributor_name: z.string().trim().min(1, "Contributor name is required"),
-    phone: z
-      .string()
-      .trim()
-      .optional()
-      .nullable()
-      .transform((v) => (v ? v : null)),
+    phone: phoneSchema,
     contribution_type: z.enum(["money", "goods"]),
     amount: z.coerce.number().positive().nullable().optional(),
     contribution_date: z.string().min(1, "Contribution date is required"),
@@ -49,12 +49,7 @@ export const contributionSchema = z
 
 export const contributorUpdateSchema = z.object({
   name: z.string().trim().min(1, "Name is required"),
-  phone: z
-    .string()
-    .trim()
-    .optional()
-    .nullable()
-    .transform((v) => (v ? v : null)),
+  phone: phoneSchema,
 });
 
 export const unlockSchema = z.object({

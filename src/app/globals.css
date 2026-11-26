@@ -52,6 +52,17 @@ button {
   font: inherit;
 }
 
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+a[href].btn-press,
+.btn-press {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
 ::selection {
   background: var(--accent-soft);
   color: var(--accent-hover);

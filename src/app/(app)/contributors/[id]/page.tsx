@@ -1,32 +1,31 @@
+"use client";
+
 import Link from "next/link";
-import { connection } from "next/server";
-import { notFound } from "next/navigation";
+import { useMemo } from "react";
+import { useParams, notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { StatCard, Card } from "@/components/ui/Card";
 import { ContributionsTable } from "@/components/contributions/ContributionsTable";
 import { EditContributorForm } from "@/components/contributors/EditContributorForm";
-import { getContributorById } from "@/lib/queries";
+import { useDataStore } from "@/lib/data-store";
+import { selectContributorDetail } from "@/lib/data-selectors";
 import { formatCurrency, formatDate, formatPhone } from "@/lib/format";
 
+export default function ContributorDetailPage() {
+  const params = useParams<{ id: string }>();
+  const { contributors, contributions } = useDataStore();
 
-type Params = Promise<{ id: string }>;
+  const data = useMemo(
+    () => selectContributorDetail(params.id, contributors, contributions),
+    [params.id, contributors, contributions]
+  );
 
-export default async function ContributorDetailPage({
-  params,
-}: {
-  params: Params;
-}) {
-  await connection();
-  const { id } = await params;
-  const data = await getContributorById(id);
   if (!data) notFound();
 
-  const { contributor, contributions, totalMoney, goodsLabels } = data;
-  const moneyCount = contributions.filter((c) => c.contribution_type === "money")
-    .length;
-  const goodsCount = contributions.filter((c) => c.contribution_type === "goods")
-    .length;
-  const dates = contributions.map((c) => c.contribution_date).sort();
+  const { contributor, contributions: list, totalMoney, goodsLabels } = data;
+  const moneyCount = list.filter((c) => c.contribution_type === "money").length;
+  const goodsCount = list.filter((c) => c.contribution_type === "goods").length;
+  const dates = list.map((c) => c.contribution_date).sort();
   const first = dates[0];
   const latest = dates[dates.length - 1];
 
@@ -74,7 +73,7 @@ export default async function ContributorDetailPage({
         />
         <StatCard
           label="Total contributions"
-          value={String(contributions.length)}
+          value={String(list.length)}
           hint="All records linked to this person"
         />
       </div>
@@ -85,7 +84,7 @@ export default async function ContributorDetailPage({
             All contributions
           </h2>
         </div>
-        <ContributionsTable contributions={contributions} />
+        <ContributionsTable contributions={list} />
       </Card>
 
       <p className="mt-4 text-sm text-muted">

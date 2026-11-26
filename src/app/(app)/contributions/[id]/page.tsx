@@ -1,29 +1,24 @@
+"use client";
+
 import Link from "next/link";
-import { connection } from "next/server";
-import { notFound } from "next/navigation";
+import { useParams, notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { TypeBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DeleteContributionButton } from "@/components/contributions/DeleteContributionButton";
-import { getContributionById } from "@/lib/queries";
+import { useDataStore } from "@/lib/data-store";
 import {
   formatAmountOrItems,
   formatDate,
   formatPhone,
 } from "@/lib/format";
 
+export default function ContributionDetailPage() {
+  const params = useParams<{ id: string }>();
+  const { getContribution } = useDataStore();
+  const contribution = getContribution(params.id);
 
-type Params = Promise<{ id: string }>;
-
-export default async function ContributionDetailPage({
-  params,
-}: {
-  params: Params;
-}) {
-  await connection();
-  const { id } = await params;
-  const contribution = await getContributionById(id);
   if (!contribution) notFound();
 
   return (
@@ -33,11 +28,14 @@ export default async function ContributionDetailPage({
         description={formatDate(contribution.contribution_date)}
         actions={
           <>
-            <Link href={`/contributions/${id}/edit`}>
+            <Link
+              href={`/contributions/${params.id}/edit`}
+              className="inline-block cursor-pointer"
+            >
               <Button variant="secondary">Edit</Button>
             </Link>
             <DeleteContributionButton
-              id={id}
+              id={params.id}
               contributorName={contribution.contributors.name}
               variant="button"
             />
