@@ -1,14 +1,16 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { useState } from "react";
 import { Menu, X } from "lucide-react";
 import { BRAND_NAME } from "@/lib/brand";
 import { DataProvider, useDataStore } from "@/lib/data-store";
+import { ClientNavProvider } from "@/lib/client-nav";
 import { Sidebar } from "./Sidebar";
+import { AppViews } from "./AppViews";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 
-function AppContent({ children }: { children: React.ReactNode }) {
+function AppContent() {
   const [open, setOpen] = useState(false);
   const { loaded, error, refresh } = useDataStore();
 
@@ -67,13 +69,7 @@ function AppContent({ children }: { children: React.ReactNode }) {
               </div>
             )
           ) : (
-            <Suspense
-              fallback={
-                <p className="text-sm text-muted">Opening page…</p>
-              }
-            >
-              {children}
-            </Suspense>
+            <AppViews />
           )}
         </main>
       </div>
@@ -81,10 +77,12 @@ function AppContent({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell() {
   return (
-    <DataProvider>
-      <AppContent>{children}</AppContent>
-    </DataProvider>
+    <ClientNavProvider>
+      <DataProvider>
+        <AppContent />
+      </DataProvider>
+    </ClientNavProvider>
   );
 }

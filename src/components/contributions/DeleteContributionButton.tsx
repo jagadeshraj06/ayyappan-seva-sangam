@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useClientNav } from "@/lib/client-nav";
 import { ConfirmModal } from "@/components/ui/Modal";
 import { deleteContribution } from "@/actions/contributions";
 import { useDataStore } from "@/lib/data-store";
@@ -18,7 +18,7 @@ export function DeleteContributionButton({
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const router = useRouter();
+  const { navigate } = useClientNav();
   const { refresh } = useDataStore();
 
   const onConfirm = () => {
@@ -31,7 +31,7 @@ export function DeleteContributionButton({
       }
       setOpen(false);
       await refresh();
-      router.push("/contributions");
+      navigate("/contributions");
     });
   };
 

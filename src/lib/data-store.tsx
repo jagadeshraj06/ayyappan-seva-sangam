@@ -70,12 +70,25 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setError(null);
   }, []);
 
+  const snapshotRef = useRef<string | null>(null);
+
   const refresh = useCallback(async () => {
     // After first load, keep current UI while silently refreshing
     const silent = loadedRef.current;
     if (!silent) setLoading(true);
     try {
       const payload = await fetchBootstrap();
+      const nextSnapshot = JSON.stringify({
+        contributions: payload.contributions,
+        contributors: payload.contributors,
+        purchases: payload.purchases,
+      });
+      // Skip React state updates when nothing changed
+      if (snapshotRef.current === nextSnapshot) {
+        setError(null);
+        return;
+      }
+      snapshotRef.current = nextSnapshot;
       applyPayload(payload);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load app data");

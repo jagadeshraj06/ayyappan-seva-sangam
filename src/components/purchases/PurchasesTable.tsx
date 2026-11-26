@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AppLink } from "@/lib/client-nav";
 import { PaymentStatusBadge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { DeletePurchaseButton } from "./DeletePurchaseButton";
@@ -18,12 +18,12 @@ export function PurchasesTable({
         title="No purchases found"
         description="Try adjusting filters or add a new purchase."
         action={
-          <Link
+          <AppLink
             href="/purchases/new"
             className="text-sm font-medium text-accent hover:underline"
           >
             + Add Purchase
-          </Link>
+          </AppLink>
         }
       />
     );
@@ -56,12 +56,12 @@ export function PurchasesTable({
               } ${p.is_due_soon ? "bg-accent-soft/40" : ""}`}
             >
               <td className="px-4 py-3 font-medium text-foreground">
-                <Link
+                <AppLink
                   href={`/purchases/${p.id}`}
                   className="hover:text-accent hover:underline"
                 >
                   {p.item_name}
-                </Link>
+                </AppLink>
               </td>
               <td className="px-4 py-3 text-muted">{p.vendor_name}</td>
               <td className="whitespace-nowrap px-4 py-3">
@@ -99,28 +99,28 @@ export function PurchasesTable({
               {showActions && (
                 <td className="whitespace-nowrap px-4 py-3">
                   <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <Link
+                    <AppLink
                       href={`/purchases/${p.id}`}
                       className="text-muted hover:text-foreground hover:underline"
                     >
                       View
-                    </Link>
+                    </AppLink>
                     <span className="text-border-strong">·</span>
-                    <Link
+                    <AppLink
                       href={`/purchases/${p.id}/edit`}
                       className="text-muted hover:text-foreground hover:underline"
                     >
                       Edit
-                    </Link>
+                    </AppLink>
                     {p.pending_amount > 0 && (
                       <>
                         <span className="text-border-strong">·</span>
-                        <Link
+                        <AppLink
                           href={`/purchases/${p.id}?pay=1`}
                           className="text-accent hover:underline"
                         >
                           Add Payment
-                        </Link>
+                        </AppLink>
                       </>
                     )}
                     <span className="text-border-strong">·</span>

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { AppLink } from "@/lib/client-nav";
 import { TypeBadge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { DeleteContributionButton } from "./DeleteContributionButton";
@@ -22,12 +22,12 @@ export function ContributionsTable({
         title="No contributions found"
         description="Try adjusting filters or add a new contribution."
         action={
-          <Link
+          <AppLink
             href="/contributions/new"
             className="text-sm font-medium text-accent hover:underline"
           >
             + Add Contribution
-          </Link>
+          </AppLink>
         }
       />
     );
@@ -59,12 +59,12 @@ export function ContributionsTable({
                 {formatDate(c.contribution_date)}
               </td>
               <td className="px-4 py-3">
-                <Link
+                <AppLink
                   href={`/contributors/${c.contributor_id}`}
                   className="font-medium text-foreground hover:text-accent hover:underline"
                 >
                   {c.contributors.name}
-                </Link>
+                </AppLink>
               </td>
               <td className="whitespace-nowrap px-4 py-3 text-muted">
                 {formatPhone(c.contributors.phone)}
@@ -85,19 +85,19 @@ export function ContributionsTable({
               {showActions && (
                 <td className="whitespace-nowrap px-4 py-3">
                   <div className="flex items-center gap-2 text-sm">
-                    <Link
+                    <AppLink
                       href={`/contributions/${c.id}`}
                       className="text-muted hover:text-foreground hover:underline"
                     >
                       View
-                    </Link>
+                    </AppLink>
                     <span className="text-border-strong">·</span>
-                    <Link
+                    <AppLink
                       href={`/contributions/${c.id}/edit`}
                       className="text-muted hover:text-foreground hover:underline"
                     >
                       Edit
-                    </Link>
+                    </AppLink>
                     <span className="text-border-strong">·</span>
                     <DeleteContributionButton
                       id={c.id}

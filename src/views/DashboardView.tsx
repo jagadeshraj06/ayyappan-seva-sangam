@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink } from "@/lib/client-nav";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { StatCard, Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -12,7 +12,7 @@ import {
 } from "@/lib/data-selectors";
 import { formatCurrency } from "@/lib/format";
 
-export default function DashboardPage() {
+export function DashboardView() {
   const { contributions, contributors } = useDataStore();
   const stats = selectDashboardStats(contributions, contributors);
   const recent = selectRecentContributions(contributions, 8);
@@ -23,9 +23,9 @@ export default function DashboardPage() {
         title="Dashboard"
         description="Overview of all contributions received"
         actions={
-          <Link href="/contributions/new" className="inline-block cursor-pointer">
+          <AppLink href="/contributions/new" className="inline-block cursor-pointer">
             <Button>+ Add Contribution</Button>
-          </Link>
+          </AppLink>
         }
       />
 
@@ -57,12 +57,12 @@ export default function DashboardPage() {
           <h2 className="font-[family-name:var(--font-display)] text-lg font-semibold">
             Recent Contributions
           </h2>
-          <Link
+          <AppLink
             href="/contributions"
             className="text-sm font-medium text-accent hover:underline"
           >
             View all
-          </Link>
+          </AppLink>
         </div>
         <ContributionsTable contributions={recent} showActions={false} />
       </Card>

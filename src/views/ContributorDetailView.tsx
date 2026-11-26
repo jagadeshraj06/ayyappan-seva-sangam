@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink, useParams } from "@/lib/client-nav";
 import { useMemo } from "react";
-import { useParams, notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { StatCard, Card } from "@/components/ui/Card";
 import { ContributionsTable } from "@/components/contributions/ContributionsTable";
@@ -11,7 +10,7 @@ import { useDataStore } from "@/lib/data-store";
 import { selectContributorDetail } from "@/lib/data-selectors";
 import { formatCurrency, formatDate, formatPhone } from "@/lib/format";
 
-export default function ContributorDetailPage() {
+export function ContributorDetailView() {
   const params = useParams<{ id: string }>();
   const { contributors, contributions } = useDataStore();
 
@@ -20,7 +19,19 @@ export default function ContributorDetailPage() {
     [params.id, contributors, contributions]
   );
 
-  if (!data) notFound();
+  if (!data) {
+    return (
+      <div className="space-y-2">
+        <p className="font-medium">Contributor not found</p>
+        <AppLink
+          href="/contributors"
+          className="text-sm text-accent hover:underline"
+        >
+          Back to contributors
+        </AppLink>
+      </div>
+    );
+  }
 
   const { contributor, contributions: list, totalMoney, goodsLabels } = data;
   const moneyCount = list.filter((c) => c.contribution_type === "money").length;
@@ -88,9 +99,9 @@ export default function ContributorDetailPage() {
       </Card>
 
       <p className="mt-4 text-sm text-muted">
-        <Link href="/contributors" className="text-accent hover:underline">
+        <AppLink href="/contributors" className="text-accent hover:underline">
           ← Back to contributors
-        </Link>
+        </AppLink>
       </p>
     </div>
   );

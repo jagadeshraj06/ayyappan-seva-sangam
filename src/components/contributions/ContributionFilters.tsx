@@ -1,4 +1,7 @@
+"use client";
+
 import { Button } from "@/components/ui/Button";
+import { AppLink, useClientNav } from "@/lib/client-nav";
 
 const months = [
   { value: "", label: "All months" },
@@ -34,6 +37,7 @@ export function ContributionFilters({
   action?: string;
   showExport?: boolean;
 }) {
+  const { navigate } = useClientNav();
   const qs = new URLSearchParams();
   Object.entries(values).forEach(([k, v]) => {
     if (v && k !== "page") qs.set(k, v);
@@ -43,9 +47,19 @@ export function ContributionFilters({
   return (
     <div className="space-y-4 rounded-lg border border-border bg-white p-4 sm:p-5">
       <form
-        method="get"
-        action={action}
+        key={filterQuery}
         className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const fd = new FormData(e.currentTarget);
+          const params = new URLSearchParams();
+          fd.forEach((value, key) => {
+            const v = String(value).trim();
+            if (v) params.set(key, v);
+          });
+          const next = params.toString();
+          navigate(next ? `${action}?${next}` : action);
+        }}
       >
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="font-medium">Search name</span>
@@ -127,12 +141,12 @@ export function ContributionFilters({
           <Button type="submit" className="w-full sm:w-auto">
             Apply filters
           </Button>
-          <a
+          <AppLink
             href={action}
-            className="inline-flex items-center justify-center rounded-md border border-border-strong px-4 py-2.5 text-sm font-medium hover:bg-surface"
+            className="inline-flex cursor-pointer items-center justify-center rounded-md border border-border-strong px-4 py-2.5 text-sm font-medium hover:bg-surface"
           >
             Clear
-          </a>
+          </AppLink>
         </div>
       </form>
 
@@ -143,13 +157,13 @@ export function ContributionFilters({
           </span>
           <a
             href={`/api/export?format=xlsx&scope=filtered&${filterQuery}`}
-            className="rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-surface"
+            className="cursor-pointer rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-surface"
           >
             .xlsx
           </a>
           <a
             href={`/api/export?format=csv&scope=filtered&${filterQuery}`}
-            className="rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-surface"
+            className="cursor-pointer rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-surface"
           >
             .csv
           </a>

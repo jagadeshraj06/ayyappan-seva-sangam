@@ -1,7 +1,7 @@
 import { PageHeader } from "@/components/layout/PageHeader";
 import { ContributionForm } from "@/components/contributions/ContributionForm";
 
-export default function NewContributionPage() {
+export function ContributionNewView() {
   return (
     <div>
       <PageHeader

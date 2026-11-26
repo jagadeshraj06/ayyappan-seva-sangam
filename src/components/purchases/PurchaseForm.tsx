@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useClientNav } from "@/lib/client-nav";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
@@ -26,7 +26,7 @@ export function PurchaseForm({
   mode?: "create" | "edit";
   initial?: PurchaseComputed;
 }) {
-  const router = useRouter();
+  const { navigate, back } = useClientNav();
   const { refresh } = useDataStore();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -75,7 +75,7 @@ export function PurchaseForm({
           return;
         }
         await refresh();
-        router.push(`/purchases/${initial.id}`);
+        navigate(`/purchases/${initial.id}`);
         return;
       }
 
@@ -98,7 +98,7 @@ export function PurchaseForm({
         return;
       }
       await refresh();
-      router.push(`/purchases/${result.data?.id}`);
+      navigate(`/purchases/${result.data?.id}`);
     });
   };
 
@@ -233,7 +233,7 @@ export function PurchaseForm({
           type="button"
           variant="secondary"
           disabled={pending}
-          onClick={() => router.back()}
+          onClick={() => back()}
         >
           Cancel
         </Button>

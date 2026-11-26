@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useClientNav } from "@/lib/client-nav";
 import { Plus, X } from "lucide-react";
 import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
@@ -42,7 +42,7 @@ export function ContributionForm({
   mode?: "create" | "edit";
   initial?: ContributionWithRelations;
 }) {
-  const router = useRouter();
+  const { navigate, back } = useClientNav();
   const { refresh, contributors, contributions } = useDataStore();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -141,9 +141,9 @@ export function ContributionForm({
       );
       await refresh();
       if (mode === "create") {
-        router.push(`/contributions/${result.data?.id}`);
+        navigate(`/contributions/${result.data?.id}`);
       } else {
-        router.push(`/contributions/${initial!.id}`);
+        navigate(`/contributions/${initial!.id}`);
       }
     });
   };
@@ -357,7 +357,7 @@ export function ContributionForm({
         <Button
           type="button"
           variant="secondary"
-          onClick={() => router.back()}
+          onClick={() => back()}
           disabled={pending}
         >
           Cancel

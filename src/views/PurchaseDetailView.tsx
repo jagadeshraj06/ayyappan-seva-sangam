@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink, useParams } from "@/lib/client-nav";
 import { Suspense } from "react";
-import { useParams, notFound } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -14,12 +13,19 @@ import { PurchasePaymentPanel } from "@/components/purchases/PurchasePaymentPane
 import { useDataStore } from "@/lib/data-store";
 import { formatCurrency, formatDate } from "@/lib/format";
 
-export default function PurchaseDetailPage() {
+export function PurchaseDetailView() {
   const params = useParams<{ id: string }>();
   const { getPurchase } = useDataStore();
   const purchase = getPurchase(params.id);
 
-  if (!purchase) notFound();
+  if (!purchase) {
+    return (
+      <div className="space-y-2">
+        <p className="font-medium">Purchase not found</p>
+        <AppLink href="/purchases" className="text-sm text-accent hover:underline">Back to purchases</AppLink>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -28,12 +34,12 @@ export default function PurchaseDetailPage() {
         description={purchase.vendor_name}
         actions={
           <>
-            <Link
+            <AppLink
               href={`/purchases/${params.id}/edit`}
               className="inline-block cursor-pointer"
             >
               <Button variant="secondary">Edit</Button>
-            </Link>
+            </AppLink>
             <DeletePurchaseButton
               id={params.id}
               itemName={purchase.item_name}

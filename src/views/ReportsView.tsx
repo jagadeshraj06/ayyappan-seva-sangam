@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useSearchParams } from "next/navigation";
+import { AppLink, useClientNav, useSearchParams } from "@/lib/client-nav";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, StatCard } from "@/components/ui/Card";
 import { useDataStore } from "@/lib/data-store";
@@ -10,8 +10,9 @@ import { formatCurrency, formatDate, formatPhone } from "@/lib/format";
 
 const currentYear = new Date().getFullYear();
 
-export default function ReportsPage() {
+export function ReportsView() {
   const searchParams = useSearchParams();
+  const { navigate } = useClientNav();
   const { contributions } = useDataStore();
 
   const filters = {
@@ -41,8 +42,18 @@ export default function ReportsPage() {
 
       <Card className="mb-6 p-4 sm:p-5">
         <form
-          method="get"
           className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const fd = new FormData(e.currentTarget);
+            const params = new URLSearchParams();
+            fd.forEach((value, key) => {
+              const v = String(value).trim();
+              if (v) params.set(key, v);
+            });
+            const next = params.toString();
+            navigate(next ? `/reports?${next}` : "/reports");
+          }}
         >
           <label className="flex flex-col gap-1.5 text-sm">
             <span className="font-medium">Year</span>
@@ -114,12 +125,12 @@ export default function ReportsPage() {
             >
               Apply
             </button>
-            <a
+            <AppLink
               href="/reports"
-              className="rounded-md border border-border-strong px-4 py-2.5 text-sm hover:bg-surface"
+              className="cursor-pointer rounded-md border border-border-strong px-4 py-2.5 text-sm hover:bg-surface"
             >
               Clear
-            </a>
+            </AppLink>
           </div>
         </form>
 

@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { useParams, notFound } from "next/navigation";
+import { AppLink, useParams } from "@/lib/client-nav";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { TypeBadge } from "@/components/ui/Badge";
@@ -14,12 +13,19 @@ import {
   formatPhone,
 } from "@/lib/format";
 
-export default function ContributionDetailPage() {
+export function ContributionDetailView() {
   const params = useParams<{ id: string }>();
   const { getContribution } = useDataStore();
   const contribution = getContribution(params.id);
 
-  if (!contribution) notFound();
+  if (!contribution) {
+    return (
+      <div className="space-y-2">
+        <p className="font-medium">Contribution not found</p>
+        <AppLink href="/contributions" className="text-sm text-accent hover:underline">Back to contributions</AppLink>
+      </div>
+    );
+  }
 
   return (
     <div>
@@ -28,12 +34,12 @@ export default function ContributionDetailPage() {
         description={formatDate(contribution.contribution_date)}
         actions={
           <>
-            <Link
+            <AppLink
               href={`/contributions/${params.id}/edit`}
               className="inline-block cursor-pointer"
             >
               <Button variant="secondary">Edit</Button>
-            </Link>
+            </AppLink>
             <DeleteContributionButton
               id={params.id}
               contributorName={contribution.contributors.name}
@@ -54,12 +60,12 @@ export default function ContributionDetailPage() {
               Contributor
             </dt>
             <dd className="mt-1">
-              <Link
+              <AppLink
                 href={`/contributors/${contribution.contributor_id}`}
                 className="font-medium text-accent hover:underline"
               >
                 {contribution.contributors.name}
-              </Link>
+              </AppLink>
             </dd>
           </div>
           <div>

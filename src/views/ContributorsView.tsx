@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink, useClientNav, useSearchParams } from "@/lib/client-nav";
 import { useMemo } from "react";
-import { useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Pagination } from "@/components/ui/Pagination";
@@ -11,8 +10,9 @@ import { useDataStore } from "@/lib/data-store";
 import { selectContributorSummaries } from "@/lib/data-selectors";
 import { formatCurrency, formatDate, formatPhone } from "@/lib/format";
 
-export default function ContributorsPage() {
+export function ContributorsView() {
   const searchParams = useSearchParams();
+  const { navigate } = useClientNav();
   const { contributors, contributions } = useDataStore();
   const search = searchParams.get("q") ?? "";
   const page = Number(searchParams.get("page") || "1");
@@ -36,7 +36,15 @@ export default function ContributorsPage() {
         description="People who have contributed money or goods"
       />
 
-      <form method="get" className="mb-4 flex flex-wrap gap-2">
+      <form
+        className="mb-4 flex flex-wrap gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const fd = new FormData(e.currentTarget);
+          const q = String(fd.get("q") ?? "").trim();
+          navigate(q ? `/contributors?q=${encodeURIComponent(q)}` : "/contributors");
+        }}
+      >
         <input
           name="q"
           defaultValue={search}
@@ -57,12 +65,12 @@ export default function ContributorsPage() {
             title="No contributors yet"
             description="Contributors appear automatically when you add contributions."
             action={
-              <Link
+              <AppLink
                 href="/contributions/new"
                 className="text-sm font-medium text-accent hover:underline"
               >
                 + Add Contribution
-              </Link>
+              </AppLink>
             }
           />
         ) : (
@@ -84,12 +92,12 @@ export default function ContributorsPage() {
                     className="border-b border-border last:border-0 hover:bg-surface/60"
                   >
                     <td className="px-4 py-3">
-                      <Link
+                      <AppLink
                         href={`/contributors/${c.id}`}
                         className="font-medium text-foreground hover:text-accent hover:underline"
                       >
                         {c.name}
-                      </Link>
+                      </AppLink>
                     </td>
                     <td className="px-4 py-3 text-muted">
                       {formatPhone(c.phone)}

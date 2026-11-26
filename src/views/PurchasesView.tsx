@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
+import { AppLink, useSearchParams } from "@/lib/client-nav";
 import { useMemo } from "react";
-import { useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, StatCard } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
@@ -15,7 +14,7 @@ import { filterPurchases, selectPurchaseStats } from "@/lib/data-selectors";
 import { formatCurrency } from "@/lib/format";
 import type { PaymentStatus } from "@/lib/types";
 
-export default function PurchasesPage() {
+export function PurchasesView() {
   const searchParams = useSearchParams();
   const { purchases } = useDataStore();
   const quick = searchParams.get("quick") || undefined;
@@ -57,9 +56,9 @@ export default function PurchasesPage() {
         title="Purchases & Payments"
         description="Track Sangam purchases, installments, and pending balances"
         actions={
-          <Link href="/purchases/new" className="inline-block cursor-pointer">
+          <AppLink href="/purchases/new" className="inline-block cursor-pointer">
             <Button>+ Add Purchase</Button>
-          </Link>
+          </AppLink>
         }
       />
 
@@ -69,9 +68,9 @@ export default function PurchasesPage() {
             <Alert variant="error">
               {stats.overdueCount} overdue purchase
               {stats.overdueCount === 1 ? "" : "s"} need attention.{" "}
-              <Link href="/purchases?quick=overdue" className="underline">
+              <AppLink href="/purchases?quick=overdue" className="underline">
                 View overdue
-              </Link>
+              </AppLink>
             </Alert>
           )}
           {stats.dueSoonCount > 0 && (

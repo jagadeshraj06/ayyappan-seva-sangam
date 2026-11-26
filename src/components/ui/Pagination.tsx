@@ -1,4 +1,6 @@
-import Link from "next/link";
+"use client";
+
+import { AppLink } from "@/lib/client-nav";
 
 export function Pagination({
   page,
@@ -38,24 +40,24 @@ export function Pagination({
       </p>
       <div className="flex gap-2">
         {page > 1 ? (
-          <Link
+          <AppLink
             href={makeHref(page - 1)}
-            className="rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-surface"
+            className="cursor-pointer rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-surface"
           >
             Previous
-          </Link>
+          </AppLink>
         ) : (
           <span className="rounded-md border border-border px-3 py-1.5 text-sm text-muted opacity-50">
             Previous
           </span>
         )}
         {page < totalPages ? (
-          <Link
+          <AppLink
             href={makeHref(page + 1)}
-            className="rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-surface"
+            className="cursor-pointer rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-surface"
           >
             Next
-          </Link>
+          </AppLink>
         ) : (
           <span className="rounded-md border border-border px-3 py-1.5 text-sm text-muted opacity-50">
             Next

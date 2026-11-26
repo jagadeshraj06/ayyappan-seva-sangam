@@ -1,16 +1,35 @@
+"use client";
+
 import { Button } from "@/components/ui/Button";
+import { AppLink, useClientNav } from "@/lib/client-nav";
 
 export function PurchaseFilters({
   values,
 }: {
   values: Record<string, string | undefined>;
 }) {
+  const { navigate } = useClientNav();
+  const formKey = Object.entries(values)
+    .filter(([, v]) => v)
+    .map(([k, v]) => `${k}=${v}`)
+    .join("&");
+
   return (
     <div className="rounded-lg border border-border bg-white p-4 sm:p-5">
       <form
-        method="get"
-        action="/purchases"
+        key={formKey}
         className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const fd = new FormData(e.currentTarget);
+          const params = new URLSearchParams();
+          fd.forEach((value, key) => {
+            const v = String(value).trim();
+            if (v) params.set(key, v);
+          });
+          const next = params.toString();
+          navigate(next ? `/purchases?${next}` : "/purchases");
+        }}
       >
         <label className="flex flex-col gap-1.5 text-sm">
           <span className="font-medium">Item name</span>
@@ -96,12 +115,12 @@ export function PurchaseFilters({
           <Button type="submit" className="w-full sm:w-auto">
             Apply filters
           </Button>
-          <a
+          <AppLink
             href="/purchases"
-            className="inline-flex items-center justify-center rounded-md border border-border-strong px-4 py-2.5 text-sm font-medium hover:bg-surface"
+            className="inline-flex cursor-pointer items-center justify-center rounded-md border border-border-strong px-4 py-2.5 text-sm font-medium hover:bg-surface"
           >
             Clear
-          </a>
+          </AppLink>
         </div>
       </form>
     </div>

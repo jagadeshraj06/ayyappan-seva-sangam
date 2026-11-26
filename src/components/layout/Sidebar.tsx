@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
   PlusCircle,
@@ -13,6 +11,7 @@ import {
 } from "lucide-react";
 import { lockApp } from "@/actions/auth";
 import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/brand";
+import { AppLink, usePathname } from "@/lib/client-nav";
 
 const nav = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
@@ -53,10 +52,9 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           const active = isActive(pathname, item.href);
           const Icon = item.icon;
           return (
-            <Link
+            <AppLink
               key={item.href}
               href={item.href}
-              prefetch={false}
               onClick={onNavigate}
               className={`flex cursor-pointer items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-[colors,transform] duration-200 ease-out hover:scale-[1.02] active:scale-[0.99] ${
                 active
@@ -66,7 +64,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
             >
               <Icon className="h-4 w-4 shrink-0" strokeWidth={1.75} />
               {item.label}
-            </Link>
+            </AppLink>
           );
         })}
       </nav>

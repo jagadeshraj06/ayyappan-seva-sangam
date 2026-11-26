@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams } from "@/lib/client-nav";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { Pagination } from "@/components/ui/Pagination";
@@ -11,7 +11,7 @@ import { useDataStore } from "@/lib/data-store";
 import { filterContributions } from "@/lib/data-selectors";
 import type { ContributionType } from "@/lib/types";
 
-export default function ContributionsPage() {
+export function ContributionsView() {
   const searchParams = useSearchParams();
   const { contributions } = useDataStore();
 

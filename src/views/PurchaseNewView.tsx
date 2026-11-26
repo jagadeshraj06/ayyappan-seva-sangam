@@ -2,7 +2,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
 import { PurchaseForm } from "@/components/purchases/PurchaseForm";
 
-export default function NewPurchasePage() {
+export function PurchaseNewView() {
   return (
     <div>
       <PageHeader
