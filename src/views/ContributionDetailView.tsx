@@ -3,7 +3,7 @@
 import { AppLink, useParams } from "@/lib/client-nav";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
-import { TypeBadge } from "@/components/ui/Badge";
+import { ContributionStatusBadge, TypeBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DeleteContributionButton } from "@/components/contributions/DeleteContributionButton";
 import { useDataStore } from "@/lib/data-store";
@@ -50,8 +50,9 @@ export function ContributionDetailView() {
       />
 
       <Card className="max-w-2xl space-y-4 p-5 sm:p-6">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <TypeBadge type={contribution.contribution_type} />
+          <ContributionStatusBadge status={contribution.status ?? "paid"} />
         </div>
 
         <dl className="grid gap-4 sm:grid-cols-2">

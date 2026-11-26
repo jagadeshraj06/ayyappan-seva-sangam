@@ -9,7 +9,11 @@ import {
   toCSV,
   toXLSXBuffer,
 } from "@/lib/export";
-import type { ContributionFilters, ContributionType } from "@/lib/types";
+import type {
+  ContributionFilters,
+  ContributionStatus,
+  ContributionType,
+} from "@/lib/types";
 
 
 async function assertAccess() {
@@ -30,6 +34,7 @@ export async function GET(request: NextRequest) {
     name: searchParams.get("name") || undefined,
     phone: searchParams.get("phone") || undefined,
     type: (searchParams.get("type") as ContributionType) || undefined,
+    status: (searchParams.get("status") as ContributionStatus) || undefined,
     month: searchParams.get("month") || undefined,
     year: searchParams.get("year") || undefined,
     fromDate: searchParams.get("fromDate") || undefined,
@@ -56,6 +61,14 @@ export async function GET(request: NextRequest) {
       contributions = data.contributions;
     } else if (scope === "all") {
       const result = await getContributions({ page: 1, pageSize: 10000 });
+      contributions = result.data;
+    } else if (scope === "pending" || scope === "paid") {
+      const result = await getContributions({
+        ...filters,
+        status: scope,
+        page: 1,
+        pageSize: 10000,
+      });
       contributions = result.data;
     } else {
       // filtered / date / name / money / goods — start from filters

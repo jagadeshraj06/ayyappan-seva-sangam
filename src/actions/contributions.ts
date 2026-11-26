@@ -128,6 +128,7 @@ export async function createContribution(
         amount: data.contribution_type === "money" ? data.amount : null,
         contribution_date: data.contribution_date,
         notes: data.notes,
+        status: data.status ?? "paid",
       })
       .select("id")
       .single();
@@ -198,6 +199,7 @@ export async function updateContribution(
         amount: data.contribution_type === "money" ? data.amount : null,
         contribution_date: data.contribution_date,
         notes: data.notes,
+        status: data.status ?? "paid",
       })
       .eq("id", id);
 
@@ -224,6 +226,37 @@ export async function updateContribution(
 
     revalidateContributionPaths(contributorId, id);
     return { success: true, data: { id } };
+  } catch (e) {
+    return {
+      success: false,
+      error: e instanceof Error ? e.message : "Unexpected error while updating",
+    };
+  }
+}
+
+export async function updateContributionStatus(
+  id: string,
+  status: "pending" | "paid"
+): Promise<ActionResult> {
+  try {
+    await requireAuth();
+    const supabase = getSupabaseAdmin();
+    const { data: existing, error: fetchErr } = await supabase
+      .from("contributions")
+      .select("id, contributor_id")
+      .eq("id", id)
+      .maybeSingle();
+    if (fetchErr) return { success: false, error: fetchErr.message };
+    if (!existing) return { success: false, error: "Contribution not found" };
+
+    const { error } = await supabase
+      .from("contributions")
+      .update({ status })
+      .eq("id", id);
+    if (error) return { success: false, error: error.message };
+
+    revalidateContributionPaths(existing.contributor_id, id);
+    return { success: true };
   } catch (e) {
     return {
       success: false,

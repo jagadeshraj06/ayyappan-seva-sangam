@@ -111,7 +111,7 @@ export function PurchaseFilters({
             className="rounded-md border border-border-strong px-3 py-2.5"
           />
         </label>
-        <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-4">
+        <div className="flex flex-wrap items-end gap-2 sm:col-span-2 lg:col-span-4">
           <Button type="submit" className="w-full sm:w-auto">
             Apply filters
           </Button>
@@ -123,6 +123,24 @@ export function PurchaseFilters({
           </AppLink>
         </div>
       </form>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+        <span className="w-full text-xs font-medium uppercase tracking-wide text-muted sm:w-auto sm:self-center">
+          Download pending list
+        </span>
+        <a
+          href="/api/export-purchases?format=xlsx&scope=pending"
+          className="cursor-pointer rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-surface"
+        >
+          .xlsx
+        </a>
+        <a
+          href="/api/export-purchases?format=csv&scope=pending"
+          className="cursor-pointer rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-surface"
+        >
+          .csv
+        </a>
+      </div>
     </div>
   );
 }

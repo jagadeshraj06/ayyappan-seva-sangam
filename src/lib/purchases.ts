@@ -120,7 +120,7 @@ export async function getPurchases(
 ): Promise<PaginatedResult<PurchaseComputed>> {
   const supabase = getSupabaseAdmin();
   const page = Math.max(1, filters.page ?? 1);
-  const pageSize = Math.min(100, Math.max(1, filters.pageSize ?? 20));
+  const pageSize = Math.min(10000, Math.max(1, filters.pageSize ?? 20));
 
   let query = supabase
     .from("purchases")

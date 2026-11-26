@@ -1,5 +1,7 @@
 export type ContributionType = "money" | "goods";
 
+export type ContributionStatus = "pending" | "paid";
+
 export interface Contributor {
   id: string;
   name: string;
@@ -24,6 +26,7 @@ export interface Contribution {
   amount: number | null;
   contribution_date: string;
   notes: string | null;
+  status: ContributionStatus;
   created_at: string;
   updated_at: string;
 }
@@ -37,6 +40,10 @@ export interface ContributorSummary extends Contributor {
   total_money: number;
   contribution_count: number;
   goods_count: number;
+  paid_count: number;
+  pending_count: number;
+  /** Overall: pending if any contribution is pending, otherwise paid */
+  status: ContributionStatus;
   first_contribution_date: string | null;
   latest_contribution_date: string | null;
 }
@@ -53,6 +60,7 @@ export interface ContributionFilters {
   name?: string;
   phone?: string;
   type?: ContributionType | "";
+  status?: ContributionStatus | "";
   month?: string;
   year?: string;
   fromDate?: string;

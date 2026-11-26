@@ -1,16 +1,20 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
-import { useSearchParams } from "@/lib/client-nav";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { useClientNav, useSearchParams } from "@/lib/client-nav";
 import { AddPaymentForm } from "./AddPaymentForm";
 import { Button } from "@/components/ui/Button";
 import { ConfirmModal } from "@/components/ui/Modal";
-import { deletePurchasePayment } from "@/actions/purchases";
+import {
+  addPurchasePayment,
+  deletePurchasePayment,
+} from "@/actions/purchases";
 import type { PurchasePayment } from "@/lib/types";
 import {
   formatCurrency,
   formatDate,
   formatPaymentMethod,
+  todayISODate,
 } from "@/lib/format";
 import { useDataStore } from "@/lib/data-store";
 
@@ -26,17 +30,58 @@ export function PurchasePaymentPanel({
   receiptUrls?: Record<string, string | null>;
 }) {
   const searchParams = useSearchParams();
+  const { navigate } = useClientNav();
   const { refresh } = useDataStore();
   const [showForm, setShowForm] = useState(false);
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [markingPaid, setMarkingPaid] = useState(false);
+  const autoMarkRef = useRef(false);
+
+  const markAsPaid = () => {
+    if (pendingAmount <= 0 || markingPaid) return;
+    setError(null);
+    setMarkingPaid(true);
+    startTransition(async () => {
+      const result = await addPurchasePayment({
+        purchase_id: purchaseId,
+        amount: pendingAmount,
+        payment_date: todayISODate(),
+        payment_method: "cash",
+        notes: "Marked as paid (full remaining balance)",
+        allow_overpay: false,
+        confirm_duplicate: false,
+      });
+      setMarkingPaid(false);
+      if (!result.success) {
+        setError(result.error ?? "Failed to mark as paid");
+        return;
+      }
+      setShowForm(false);
+      await refresh();
+      navigate(`/purchases/${purchaseId}`, { replace: true });
+    });
+  };
 
   useEffect(() => {
     if (searchParams.get("pay") === "1") {
       setShowForm(true);
     }
   }, [searchParams]);
+
+  useEffect(() => {
+    if (
+      searchParams.get("markPaid") === "1" &&
+      pendingAmount > 0 &&
+      !autoMarkRef.current
+    ) {
+      autoMarkRef.current = true;
+      markAsPaid();
+    }
+    // intentionally only react to query + pending amount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams, pendingAmount]);
 
   const onDelete = () => {
     if (!deleteId) return;
@@ -59,13 +104,23 @@ export function PurchasePaymentPanel({
           Payment history
         </h3>
         {pendingAmount > 0 && (
-          <Button
-            size="sm"
-            variant={showForm ? "secondary" : "primary"}
-            onClick={() => setShowForm((v) => !v)}
-          >
-            {showForm ? "Hide form" : "+ Add Payment"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              variant={showForm ? "secondary" : "primary"}
+              onClick={() => setShowForm((v) => !v)}
+            >
+              {showForm ? "Hide form" : "+ Add Payment"}
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              disabled={markingPaid || pending}
+              onClick={markAsPaid}
+            >
+              {markingPaid ? "Updating…" : "Mark as paid"}
+            </Button>
+          </div>
         )}
       </div>
 
@@ -104,14 +159,14 @@ export function PurchasePaymentPanel({
                       href={url}
                       target="_blank"
                       rel="noreferrer"
-                      className="text-accent hover:underline"
+                      className="cursor-pointer text-accent hover:underline"
                     >
                       Receipt
                     </a>
                   )}
                   <button
                     type="button"
-                    className="text-danger hover:underline"
+                    className="cursor-pointer text-danger hover:underline"
                     onClick={() => setDeleteId(p.id)}
                   >
                     Delete
@@ -136,9 +191,7 @@ export function PurchasePaymentPanel({
           }
         }}
       />
-      {error && (
-        <p className="text-sm text-danger">{error}</p>
-      )}
+      {error && <p className="text-sm text-danger">{error}</p>}
     </div>
   );
 }

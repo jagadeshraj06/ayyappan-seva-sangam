@@ -75,12 +75,11 @@ export function EditContributorForm({
       />
       <Input
         label="Phone Number"
-        required
         value={phone}
         onChange={(e) => setPhone(digitsOnly(e.target.value).slice(0, 10))}
-        placeholder="10-digit mobile number"
+        placeholder="Enter phone number"
         inputMode="numeric"
-        pattern="\d{10}"
+        pattern="(\d{10})?"
         maxLength={10}
         autoComplete="tel"
       />

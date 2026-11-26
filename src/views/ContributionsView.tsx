@@ -9,7 +9,7 @@ import { ContributionFilters } from "@/components/contributions/ContributionFilt
 import { ContributionsTable } from "@/components/contributions/ContributionsTable";
 import { useDataStore } from "@/lib/data-store";
 import { filterContributions } from "@/lib/data-selectors";
-import type { ContributionType } from "@/lib/types";
+import type { ContributionStatus, ContributionType } from "@/lib/types";
 
 export function ContributionsView() {
   const searchParams = useSearchParams();
@@ -19,6 +19,9 @@ export function ContributionsView() {
     name: searchParams.get("name") || undefined,
     phone: searchParams.get("phone") || undefined,
     type: (searchParams.get("type") as ContributionType | undefined) || undefined,
+    status:
+      (searchParams.get("status") as ContributionStatus | undefined) ||
+      undefined,
     month: searchParams.get("month") || undefined,
     year: searchParams.get("year") || undefined,
     fromDate: searchParams.get("fromDate") || undefined,

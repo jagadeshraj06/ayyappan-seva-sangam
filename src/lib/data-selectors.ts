@@ -1,6 +1,7 @@
 import { digitsOnly } from "@/lib/format";
 import type {
   ContributionFilters,
+  ContributionStatus,
   ContributionWithRelations,
   Contributor,
   ContributorSummary,
@@ -69,6 +70,9 @@ export function filterContributions(
   if (filters.type) {
     rows = rows.filter((c) => c.contribution_type === filters.type);
   }
+  if (filters.status) {
+    rows = rows.filter((c) => (c.status ?? "paid") === filters.status);
+  }
   if (filters.name?.trim()) {
     const q = filters.name.trim().toLowerCase();
     rows = rows.filter((c) =>
@@ -124,12 +128,19 @@ export function selectContributorSummaries(
       const theirs = contributions.filter((x) => x.contributor_id === c.id);
       const money = theirs.filter((x) => x.contribution_type === "money");
       const goods = theirs.filter((x) => x.contribution_type === "goods");
+      const pending_count = theirs.filter(
+        (x) => (x.status ?? "paid") === "pending"
+      ).length;
+      const paid_count = theirs.length - pending_count;
       const dates = theirs.map((x) => x.contribution_date).sort();
       return {
         ...c,
         total_money: money.reduce((s, x) => s + Number(x.amount ?? 0), 0),
         contribution_count: theirs.length,
         goods_count: goods.length,
+        paid_count,
+        pending_count,
+        status: (pending_count > 0 ? "pending" : "paid") as ContributionStatus,
         first_contribution_date: dates[0] ?? null,
         latest_contribution_date: dates[dates.length - 1] ?? null,
       };
@@ -241,6 +252,11 @@ export function selectReportData(
   let contributions = [...all];
   if (from) contributions = contributions.filter((c) => c.contribution_date >= from);
   if (to) contributions = contributions.filter((c) => c.contribution_date <= to);
+  if (filters.status) {
+    contributions = contributions.filter(
+      (c) => (c.status ?? "paid") === filters.status
+    );
+  }
 
   const totalMoney = contributions
     .filter((c) => c.contribution_type === "money")

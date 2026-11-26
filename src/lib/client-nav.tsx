@@ -32,17 +32,28 @@ function readLocation() {
   };
 }
 
-let locSnapshot = { pathname: "/", search: "" };
+const SERVER_SNAPSHOT = { pathname: "/", search: "" } as const;
+let locSnapshot: { pathname: string; search: string } = SERVER_SNAPSHOT;
 const listeners = new Set<() => void>();
 
 function emit() {
-  locSnapshot = readLocation();
+  const next = readLocation();
+  // Keep referential equality when URL did not change
+  if (
+    next.pathname === locSnapshot.pathname &&
+    next.search === locSnapshot.search
+  ) {
+    return;
+  }
+  locSnapshot = next;
   listeners.forEach((l) => l());
 }
 
 function subscribe(listener: () => void) {
   listeners.add(listener);
-  return () => listeners.delete(listener);
+  return () => {
+    listeners.delete(listener);
+  };
 }
 
 function getSnapshot() {
@@ -50,7 +61,7 @@ function getSnapshot() {
 }
 
 function getServerSnapshot() {
-  return { pathname: "/", search: "" };
+  return SERVER_SNAPSHOT;
 }
 
 function applyUrl(href: string, replace: boolean) {

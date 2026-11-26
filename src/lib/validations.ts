@@ -1,9 +1,14 @@
 import { z } from "zod";
 
+/** Empty → null; if provided must be exactly 10 digits */
 export const phoneSchema = z
   .string()
   .trim()
-  .regex(/^\d{10}$/, "Phone number must be exactly 10 digits");
+  .transform((v) => v.replace(/\D/g, ""))
+  .refine((v) => v.length === 0 || v.length === 10, {
+    message: "Phone number must be exactly 10 digits",
+  })
+  .transform((v) => (v.length === 0 ? null : v));
 
 export const goodsItemSchema = z.object({
   item_name: z.string().trim().min(1, "Item name is required"),
@@ -16,6 +21,7 @@ export const contributionSchema = z
     contributor_name: z.string().trim().min(1, "Contributor name is required"),
     phone: phoneSchema,
     contribution_type: z.enum(["money", "goods"]),
+    status: z.enum(["pending", "paid"]).default("paid"),
     amount: z.coerce.number().positive().nullable().optional(),
     contribution_date: z.string().min(1, "Contribution date is required"),
     notes: z

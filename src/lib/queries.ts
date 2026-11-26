@@ -1,6 +1,7 @@
 import { getSupabaseAdmin } from "@/lib/supabase/server";
 import type {
   ContributionFilters,
+  ContributionStatus,
   ContributionWithRelations,
   Contributor,
   ContributorSummary,
@@ -71,6 +72,9 @@ function applyContributionFilters(
   if (filters.type) {
     query = query.eq("contribution_type", filters.type);
   }
+  if (filters.status) {
+    query = query.eq("status", filters.status);
+  }
   if (filters.fromDate) {
     query = query.gte("contribution_date", filters.fromDate);
   }
@@ -103,7 +107,7 @@ export async function getContributions(
 ): Promise<PaginatedResult<ContributionWithRelations>> {
   const supabase = getSupabaseAdmin();
   const page = Math.max(1, filters.page ?? 1);
-  const pageSize = Math.min(100, Math.max(1, filters.pageSize ?? 20));
+  const pageSize = Math.min(10000, Math.max(1, filters.pageSize ?? 20));
   const from = (page - 1) * pageSize;
   const to = from + pageSize - 1;
 
@@ -228,9 +232,10 @@ export async function getContributors(
 
   let query = supabase
     .from("contributors")
-    .select("*, contributions(id, contribution_type, amount, contribution_date)", {
-      count: "exact",
-    });
+    .select(
+      "*, contributions(id, contribution_type, amount, contribution_date, status)",
+      { count: "exact" }
+    );
 
   if (search?.trim()) {
     const s = search.trim();
@@ -249,9 +254,14 @@ export async function getContributors(
       contribution_type: string;
       amount: number | null;
       contribution_date: string;
+      status?: string | null;
     }[];
     const money = contributions.filter((c) => c.contribution_type === "money");
     const goods = contributions.filter((c) => c.contribution_type === "goods");
+    const pending_count = contributions.filter(
+      (c) => (c.status ?? "paid") === "pending"
+    ).length;
+    const paid_count = contributions.length - pending_count;
     const dates = contributions.map((c) => c.contribution_date).sort();
     return {
       id: row.id,
@@ -262,6 +272,9 @@ export async function getContributors(
       total_money: money.reduce((s, c) => s + Number(c.amount ?? 0), 0),
       contribution_count: contributions.length,
       goods_count: goods.length,
+      paid_count,
+      pending_count,
+      status: (pending_count > 0 ? "pending" : "paid") as ContributionStatus,
       first_contribution_date: dates[0] ?? null,
       latest_contribution_date: dates[dates.length - 1] ?? null,
     };
@@ -327,6 +340,7 @@ export interface ReportFilters {
   toDate?: string;
   year?: string;
   month?: string;
+  status?: "pending" | "paid" | "";
 }
 
 function reportDateBounds(filters: ReportFilters) {

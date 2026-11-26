@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { AppLink, useClientNav, useSearchParams } from "@/lib/client-nav";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, StatCard } from "@/components/ui/Card";
@@ -10,20 +10,41 @@ import { formatCurrency, formatDate, formatPhone } from "@/lib/format";
 
 const currentYear = new Date().getFullYear();
 
+const EXPORT_SCOPES = [
+  { value: "filtered", label: "Current filters" },
+  { value: "all", label: "All records" },
+  { value: "pending", label: "Pending list" },
+  { value: "paid", label: "Paid list" },
+  { value: "date", label: "Date-wise" },
+  { value: "name", label: "Name-wise" },
+  { value: "money", label: "Money only" },
+  { value: "goods", label: "Goods only" },
+] as const;
+
+type ExportScope = (typeof EXPORT_SCOPES)[number]["value"];
+type ExportFormat = "xlsx" | "csv";
+
 export function ReportsView() {
   const searchParams = useSearchParams();
   const { navigate } = useClientNav();
   const { contributions } = useDataStore();
+  const [exportScope, setExportScope] = useState<ExportScope>("filtered");
+  const [exportFormat, setExportFormat] = useState<ExportFormat>("xlsx");
 
   const filters = {
     fromDate: searchParams.get("fromDate") || undefined,
     toDate: searchParams.get("toDate") || undefined,
     year: searchParams.get("year") || undefined,
     month: searchParams.get("month") || undefined,
+    status: searchParams.get("status") || undefined,
   };
 
   const report = useMemo(
-    () => selectReportData(contributions, filters),
+    () =>
+      selectReportData(contributions, {
+        ...filters,
+        status: (filters.status as "pending" | "paid" | "" | undefined) || undefined,
+      }),
     [contributions, searchParams]
   );
 
@@ -32,6 +53,10 @@ export function ReportsView() {
     if (v) qs.set(k, v);
   });
   const filterQuery = qs.toString();
+
+  const exportHref = `/api/export?format=${exportFormat}&scope=${exportScope}${
+    filterQuery ? `&${filterQuery}` : ""
+  }`;
 
   return (
     <div>
@@ -42,7 +67,8 @@ export function ReportsView() {
 
       <Card className="mb-6 p-4 sm:p-5">
         <form
-          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5"
+          key={filterQuery}
+          className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6"
           onSubmit={(e) => {
             e.preventDefault();
             const fd = new FormData(e.currentTarget);
@@ -101,6 +127,18 @@ export function ReportsView() {
             </select>
           </label>
           <label className="flex flex-col gap-1.5 text-sm">
+            <span className="font-medium">Status</span>
+            <select
+              name="status"
+              defaultValue={filters.status ?? ""}
+              className="rounded-md border border-border-strong px-3 py-2.5"
+            >
+              <option value="">All</option>
+              <option value="paid">Paid</option>
+              <option value="pending">Pending</option>
+            </select>
+          </label>
+          <label className="flex flex-col gap-1.5 text-sm">
             <span className="font-medium">From</span>
             <input
               type="date"
@@ -134,34 +172,65 @@ export function ReportsView() {
           </div>
         </form>
 
-        <div className="mt-4 flex flex-wrap gap-2 border-t border-border pt-4">
-          <span className="w-full text-xs font-medium uppercase tracking-wide text-muted sm:mr-2 sm:w-auto sm:self-center">
+        <div className="mt-4 border-t border-border pt-4">
+          <p className="mb-3 text-xs font-medium uppercase tracking-wide text-muted">
             Download
-          </span>
-          {[
-            ["all", "All records"],
-            ["filtered", "Filtered"],
-            ["date", "Date-wise"],
-            ["name", "Name-wise"],
-            ["money", "Money only"],
-            ["goods", "Goods only"],
-          ].map(([scope, label]) => (
-            <div key={scope} className="flex items-center gap-1">
-              <span className="text-xs text-muted">{label}:</span>
-              <a
-                href={`/api/export?format=xlsx&scope=${scope}&${filterQuery}`}
-                className="rounded border border-border px-2 py-1 text-xs hover:bg-surface"
+          </p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
+            <label className="flex min-w-[200px] flex-1 flex-col gap-1.5 text-sm sm:max-w-xs">
+              <span className="font-medium">What to export</span>
+              <select
+                value={exportScope}
+                onChange={(e) => setExportScope(e.target.value as ExportScope)}
+                className="rounded-md border border-border-strong px-3 py-2.5"
               >
-                xlsx
-              </a>
-              <a
-                href={`/api/export?format=csv&scope=${scope}&${filterQuery}`}
-                className="rounded border border-border px-2 py-1 text-xs hover:bg-surface"
+                {EXPORT_SCOPES.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <div className="flex flex-col gap-1.5 text-sm">
+              <span className="font-medium">Format</span>
+              <div
+                className="inline-flex rounded-md border border-border-strong p-0.5"
+                role="group"
+                aria-label="Export format"
               >
-                csv
-              </a>
+                {(
+                  [
+                    { value: "xlsx", label: "Excel" },
+                    { value: "csv", label: "CSV" },
+                  ] as const
+                ).map((opt) => {
+                  const active = exportFormat === opt.value;
+                  return (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setExportFormat(opt.value)}
+                      className={`cursor-pointer rounded px-3 py-2 text-sm font-medium transition-colors duration-150 ${
+                        active
+                          ? "bg-accent text-white"
+                          : "text-muted hover:bg-surface hover:text-foreground"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          ))}
+
+            <a
+              href={exportHref}
+              className="inline-flex cursor-pointer items-center justify-center rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-white transition-[colors,transform,box-shadow] duration-200 ease-out hover:scale-[1.04] hover:bg-accent-hover hover:shadow-md active:scale-[0.98] sm:ml-auto"
+            >
+              Download
+            </a>
+          </div>
         </div>
       </Card>
 

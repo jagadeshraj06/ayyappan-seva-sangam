@@ -1,6 +1,10 @@
+"use client";
+
+import { useState } from "react";
 import { AppLink } from "@/lib/client-nav";
 import { PaymentStatusBadge } from "@/components/ui/Badge";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ActionsMenu } from "@/components/ui/ActionsMenu";
 import { DeletePurchaseButton } from "./DeletePurchaseButton";
 import type { PurchaseComputed } from "@/lib/types";
 import { formatCurrency, formatDate } from "@/lib/format";
@@ -12,6 +16,8 @@ export function PurchasesTable({
   purchases: PurchaseComputed[];
   showActions?: boolean;
 }) {
+  const [deleteId, setDeleteId] = useState<string | null>(null);
+
   if (purchases.length === 0) {
     return (
       <EmptyState
@@ -29,9 +35,11 @@ export function PurchasesTable({
     );
   }
 
+  const deleting = purchases.find((p) => p.id === deleteId);
+
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[960px] text-left text-sm">
+      <table className="w-full min-w-[980px] text-left text-sm">
         <thead>
           <tr className="border-b border-border text-xs uppercase tracking-wide text-muted">
             <th className="px-4 py-3 font-medium">Item</th>
@@ -53,7 +61,7 @@ export function PurchasesTable({
               key={p.id}
               className={`border-b border-border last:border-0 hover:bg-surface/60 ${
                 p.status === "overdue" ? "bg-danger-soft/40" : ""
-              } ${p.is_due_soon ? "bg-accent-soft/40" : ""}`}
+              } ${p.is_due_soon && p.status !== "overdue" ? "bg-accent-soft/40" : ""}`}
             >
               <td className="px-4 py-3 font-medium text-foreground">
                 <AppLink
@@ -93,45 +101,55 @@ export function PurchasesTable({
                   "—"
                 )}
               </td>
-              <td className="px-4 py-3">
+              <td className="whitespace-nowrap px-4 py-3">
                 <PaymentStatusBadge status={p.status} />
               </td>
               {showActions && (
                 <td className="whitespace-nowrap px-4 py-3">
-                  <div className="flex flex-wrap items-center gap-2 text-sm">
-                    <AppLink
-                      href={`/purchases/${p.id}`}
-                      className="text-muted hover:text-foreground hover:underline"
-                    >
-                      View
-                    </AppLink>
-                    <span className="text-border-strong">·</span>
-                    <AppLink
-                      href={`/purchases/${p.id}/edit`}
-                      className="text-muted hover:text-foreground hover:underline"
-                    >
-                      Edit
-                    </AppLink>
-                    {p.pending_amount > 0 && (
-                      <>
-                        <span className="text-border-strong">·</span>
-                        <AppLink
-                          href={`/purchases/${p.id}?pay=1`}
-                          className="text-accent hover:underline"
-                        >
-                          Add Payment
-                        </AppLink>
-                      </>
-                    )}
-                    <span className="text-border-strong">·</span>
-                    <DeletePurchaseButton id={p.id} itemName={p.item_name} />
-                  </div>
+                  <ActionsMenu
+                    title={p.item_name}
+                    items={[
+                      { label: "View", href: `/purchases/${p.id}` },
+                      { label: "Edit", href: `/purchases/${p.id}/edit` },
+                      ...(p.pending_amount > 0
+                        ? [
+                            {
+                              label: "Add Payment",
+                              href: `/purchases/${p.id}?pay=1`,
+                              tone: "accent" as const,
+                            },
+                            {
+                              label: "Mark as paid",
+                              href: `/purchases/${p.id}?markPaid=1`,
+                              tone: "accent" as const,
+                            },
+                          ]
+                        : []),
+                      {
+                        label: "Delete",
+                        tone: "danger" as const,
+                        onClick: () => setDeleteId(p.id),
+                      },
+                    ]}
+                  />
                 </td>
               )}
             </tr>
           ))}
         </tbody>
       </table>
+
+      {deleting && (
+        <DeletePurchaseButton
+          id={deleting.id}
+          itemName={deleting.item_name}
+          hideTrigger
+          open={!!deleteId}
+          onOpenChange={(open) => {
+            if (!open) setDeleteId(null);
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -8,11 +8,16 @@ import { Textarea } from "@/components/ui/Textarea";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
 import { createContribution, updateContribution } from "@/actions/contributions";
-import type { ContributionType, ContributionWithRelations } from "@/lib/types";
+import type {
+  ContributionStatus,
+  ContributionType,
+  ContributionWithRelations,
+} from "@/lib/types";
 import { todayISODate, formatPhone, digitsOnly } from "@/lib/format";
 import { useDataStore } from "@/lib/data-store";
 import { searchContributorsLocal } from "@/lib/data-selectors";
 import { phoneSchema } from "@/lib/validations";
+import { Select } from "@/components/ui/Select";
 
 type GoodsRow = {
   key: string;
@@ -55,6 +60,9 @@ export function ContributionForm({
   );
   const [type, setType] = useState<ContributionType>(
     initial?.contribution_type ?? "money"
+  );
+  const [status, setStatus] = useState<ContributionStatus>(
+    initial?.status ?? "paid"
   );
   const [amount, setAmount] = useState(
     initial?.amount != null ? String(initial.amount) : ""
@@ -111,6 +119,7 @@ export function ContributionForm({
       contributor_name: name,
       phone: phoneCheck.data,
       contribution_type: type,
+      status,
       amount: type === "money" ? Number(amount) : null,
       contribution_date: date,
       notes: notes || null,
@@ -166,6 +175,7 @@ export function ContributionForm({
             onFocus={() => hits.length > 0 && setShowHits(true)}
             placeholder="Start typing a name…"
             autoComplete="off"
+            disabled={pending}
           />
           {mode === "create" && showHits && (hits.length > 0 || name.trim().length >= 2) && (
             <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-md border border-border bg-white shadow-lg">
@@ -210,12 +220,11 @@ export function ContributionForm({
 
         <Input
           label="Phone Number"
-          required
           value={phone}
           onChange={(e) => setPhone(digitsOnly(e.target.value).slice(0, 10))}
-          placeholder="10-digit mobile number"
+          placeholder="Enter phone number"
           inputMode="numeric"
-          pattern="\d{10}"
+          pattern="(\d{10})?"
           maxLength={10}
           autoComplete="tel"
         />
@@ -235,7 +244,8 @@ export function ContributionForm({
                 key={value}
                 type="button"
                 onClick={() => setType(value)}
-                className={`cursor-pointer rounded-md border px-4 py-2.5 text-sm font-medium transition-[colors,transform] duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] ${
+                disabled={pending}
+                className={`cursor-pointer rounded-md border px-4 py-2.5 text-sm font-medium transition-[colors,transform] duration-200 ease-out hover:scale-[1.03] active:scale-[0.98] disabled:cursor-not-allowed ${
                   type === value
                     ? "border-accent bg-accent-soft text-accent"
                     : "border-border-strong bg-white text-muted hover:bg-surface"
@@ -246,6 +256,18 @@ export function ContributionForm({
             ))}
           </div>
         </fieldset>
+
+        <Select
+          label="Status"
+          required
+          value={status}
+          onChange={(e) => setStatus(e.target.value as ContributionStatus)}
+          options={[
+            { value: "paid", label: "Paid" },
+            { value: "pending", label: "Pending" },
+          ]}
+          disabled={pending}
+        />
 
         {type === "money" ? (
           <div className="grid gap-4 sm:grid-cols-2">
@@ -350,6 +372,7 @@ export function ContributionForm({
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           placeholder="Optional notes"
+          disabled={pending}
         />
       </div>
 

@@ -1,5 +1,12 @@
-import type { ContributionType, PaymentStatus } from "@/lib/types";
-import { formatPaymentStatus } from "@/lib/format";
+import type {
+  ContributionStatus,
+  ContributionType,
+  PaymentStatus,
+} from "@/lib/types";
+import {
+  formatContributionStatus,
+  formatPaymentStatus,
+} from "@/lib/format";
 
 export function TypeBadge({ type }: { type: ContributionType }) {
   const isMoney = type === "money";
@@ -12,6 +19,25 @@ export function TypeBadge({ type }: { type: ContributionType }) {
       }`}
     >
       {isMoney ? "Money" : "Goods"}
+    </span>
+  );
+}
+
+export function ContributionStatusBadge({
+  status,
+}: {
+  status: ContributionStatus | null | undefined;
+}) {
+  const value = status === "pending" ? "pending" : "paid";
+  return (
+    <span
+      className={`inline-flex rounded-md px-2 py-0.5 text-xs font-medium ${
+        value === "pending"
+          ? "bg-surface text-muted border border-border"
+          : "bg-success-soft text-success"
+      }`}
+    >
+      {formatContributionStatus(value)}
     </span>
   );
 }

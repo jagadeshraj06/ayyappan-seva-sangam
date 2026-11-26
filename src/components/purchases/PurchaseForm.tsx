@@ -103,128 +103,139 @@ export function PurchaseForm({
   };
 
   return (
-    <form onSubmit={onSubmit} className="mx-auto max-w-2xl space-y-5">
+    <form
+      onSubmit={onSubmit}
+      className="relative mx-auto max-w-2xl space-y-5"
+      aria-busy={pending}
+    >
       {error && <Alert variant="error">{error}</Alert>}
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Input
-          label="Item / Product Name"
-          required
-          value={itemName}
-          onChange={(e) => setItemName(e.target.value)}
-          placeholder="e.g. Mic Set"
-        />
-        <Input
-          label="Vendor / Shop Name"
-          required
-          value={vendorName}
-          onChange={(e) => setVendorName(e.target.value)}
-          placeholder="Shop or vendor"
-        />
-        <Input
-          label="Total Purchase Amount (₹)"
-          required
-          type="number"
-          min="0.01"
-          step="0.01"
-          value={totalAmount}
-          onChange={(e) => setTotalAmount(e.target.value)}
-          placeholder="20000"
-        />
-        {mode === "create" ? (
-          <Input
-            label="Amount Paid (₹)"
-            type="number"
-            min="0"
-            step="0.01"
-            value={amountPaid}
-            onChange={(e) => setAmountPaid(e.target.value)}
-            placeholder="0"
-            hint="Leave 0 if nothing paid yet"
-          />
-        ) : (
-          <div className="rounded-md border border-border bg-surface px-3 py-2.5 text-sm">
-            <p className="text-xs font-medium uppercase tracking-wide text-muted">
-              Already paid
-            </p>
-            <p className="mt-1 font-medium">
-              {formatCurrency(initial?.amount_paid ?? 0)}
-            </p>
-            <p className="mt-1 text-xs text-muted">
-              Add more payments from the purchase details page
-            </p>
-          </div>
-        )}
-        {mode === "create" && paidNum > 0 && (
-          <Select
-            label="Payment Method"
-            required
-            value={paymentMethod}
-            onChange={(e) =>
-              setPaymentMethod(e.target.value as PaymentMethod | "")
-            }
-            options={methodOptions}
-          />
-        )}
-        <Input
-          label="Purchase Date"
-          required
-          type="date"
-          value={purchaseDate}
-          onChange={(e) => setPurchaseDate(e.target.value)}
-        />
-        <Input
-          label="Payment Due Date"
-          type="date"
-          value={dueDate}
-          onChange={(e) => setDueDate(e.target.value)}
-          hint="Optional deadline for remaining balance"
-        />
-      </div>
-
-      {pendingPreview != null && totalNum > 0 && (
-        <div className="rounded-md border border-border bg-surface px-4 py-3 text-sm">
-          <span className="text-muted">Pending after save: </span>
-          <span className="font-medium text-foreground">
-            {formatCurrency(pendingPreview)}
-          </span>
-        </div>
+      {pending && (
+        <Alert variant="info">
+          Saving purchase… please wait. Do not close this page.
+        </Alert>
       )}
 
-      <Textarea
-        label="Notes / Description"
-        value={notes}
-        onChange={(e) => setNotes(e.target.value)}
-        placeholder="Optional details"
-      />
-
-      <div className="space-y-2">
-        <Input
-          label="Bill / Receipt"
-          type="file"
-          accept="image/*,application/pdf"
-          onChange={(e) => {
-            setBillFile(e.target.files?.[0] ?? null);
-            setRemoveBill(false);
-          }}
-          hint="Optional · images or PDF · max 10 MB"
-        />
-        {mode === "edit" && initial?.bill_path && !removeBill && !billFile && (
-          <label className="flex items-center gap-2 text-sm text-muted">
-            <input
-              type="checkbox"
-              checked={removeBill}
-              onChange={(e) => setRemoveBill(e.target.checked)}
+      <fieldset disabled={pending} className="space-y-5 disabled:opacity-70">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Input
+            label="Item / Product Name"
+            required
+            value={itemName}
+            onChange={(e) => setItemName(e.target.value)}
+            placeholder="e.g. Mic Set"
+          />
+          <Input
+            label="Vendor / Shop Name"
+            required
+            value={vendorName}
+            onChange={(e) => setVendorName(e.target.value)}
+            placeholder="Shop or vendor"
+          />
+          <Input
+            label="Total Purchase Amount (₹)"
+            required
+            type="number"
+            min="0.01"
+            step="0.01"
+            value={totalAmount}
+            onChange={(e) => setTotalAmount(e.target.value)}
+            placeholder="20000"
+          />
+          {mode === "create" ? (
+            <Input
+              label="Amount Paid (₹)"
+              type="number"
+              min="0"
+              step="0.01"
+              value={amountPaid}
+              onChange={(e) => setAmountPaid(e.target.value)}
+              placeholder="0"
+              hint="Leave 0 if nothing paid yet"
             />
-            Remove existing bill
-          </label>
+          ) : (
+            <div className="rounded-md border border-border bg-surface px-3 py-2.5 text-sm">
+              <p className="text-xs font-medium uppercase tracking-wide text-muted">
+                Already paid
+              </p>
+              <p className="mt-1 font-medium">
+                {formatCurrency(initial?.amount_paid ?? 0)}
+              </p>
+              <p className="mt-1 text-xs text-muted">
+                Add more payments from the purchase details page
+              </p>
+            </div>
+          )}
+          {mode === "create" && paidNum > 0 && (
+            <Select
+              label="Payment Method"
+              required
+              value={paymentMethod}
+              onChange={(e) =>
+                setPaymentMethod(e.target.value as PaymentMethod | "")
+              }
+              options={methodOptions}
+            />
+          )}
+          <Input
+            label="Purchase Date"
+            required
+            type="date"
+            value={purchaseDate}
+            onChange={(e) => setPurchaseDate(e.target.value)}
+          />
+          <Input
+            label="Payment Due Date"
+            type="date"
+            value={dueDate}
+            onChange={(e) => setDueDate(e.target.value)}
+            hint="Optional deadline for remaining balance"
+          />
+        </div>
+
+        {pendingPreview != null && totalNum > 0 && (
+          <div className="rounded-md border border-border bg-surface px-4 py-3 text-sm">
+            <span className="text-muted">Pending after save: </span>
+            <span className="font-medium text-foreground">
+              {formatCurrency(pendingPreview)}
+            </span>
+          </div>
         )}
-      </div>
+
+        <Textarea
+          label="Notes / Description"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          placeholder="Optional details"
+        />
+
+        <div className="space-y-2">
+          <Input
+            label="Bill / Receipt"
+            type="file"
+            accept="image/*,application/pdf"
+            onChange={(e) => {
+              setBillFile(e.target.files?.[0] ?? null);
+              setRemoveBill(false);
+            }}
+            hint="Optional · images or PDF · max 10 MB"
+          />
+          {mode === "edit" && initial?.bill_path && !removeBill && !billFile && (
+            <label className="flex items-center gap-2 text-sm text-muted">
+              <input
+                type="checkbox"
+                checked={removeBill}
+                onChange={(e) => setRemoveBill(e.target.checked)}
+              />
+              Remove existing bill
+            </label>
+          )}
+        </div>
+      </fieldset>
 
       <div className="flex flex-wrap gap-2 pt-2">
         <Button type="submit" disabled={pending}>
           {pending
-            ? "Saving…"
+            ? "Saving… please wait"
             : mode === "edit"
               ? "Save changes"
               : "Save purchase"}

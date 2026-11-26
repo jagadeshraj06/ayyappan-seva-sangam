@@ -8,6 +8,7 @@ import { Pagination } from "@/components/ui/Pagination";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useDataStore } from "@/lib/data-store";
 import { selectContributorSummaries } from "@/lib/data-selectors";
+import { ContributionStatusBadge } from "@/components/ui/Badge";
 import { formatCurrency, formatDate, formatPhone } from "@/lib/format";
 
 export function ContributorsView() {
@@ -82,6 +83,7 @@ export function ContributorsView() {
                   <th className="px-4 py-3 font-medium">Phone</th>
                   <th className="px-4 py-3 font-medium">Total money</th>
                   <th className="px-4 py-3 font-medium">Contributions</th>
+                  <th className="px-4 py-3 font-medium">Status</th>
                   <th className="px-4 py-3 font-medium">Latest</th>
                 </tr>
               </thead>
@@ -108,6 +110,16 @@ export function ContributorsView() {
                     <td className="px-4 py-3 text-muted">
                       {c.contribution_count}
                       {c.goods_count > 0 ? ` · ${c.goods_count} goods` : ""}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <div className="flex flex-col items-start gap-1">
+                        <ContributionStatusBadge status={c.status} />
+                        {c.pending_count > 0 && c.paid_count > 0 && (
+                          <span className="text-xs text-muted">
+                            {c.paid_count} paid · {c.pending_count} pending
+                          </span>
+                        )}
+                      </div>
                     </td>
                     <td className="px-4 py-3 text-muted">
                       {formatDate(c.latest_contribution_date)}

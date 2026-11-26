@@ -45,6 +45,12 @@ export function formatContributionType(type: ContributionType): string {
   return type === "money" ? "Money" : "Goods";
 }
 
+export function formatContributionStatus(
+  status: "pending" | "paid" | null | undefined
+): string {
+  return status === "pending" ? "Pending" : "Paid";
+}
+
 export function formatItemsSummary(items: ContributionItem[]): string {
   if (!items?.length) return "—";
   return items

@@ -10,12 +10,20 @@ export function DeletePurchaseButton({
   id,
   itemName,
   variant = "link",
+  hideTrigger = false,
+  open: controlledOpen,
+  onOpenChange,
 }: {
   id: string;
   itemName: string;
   variant?: "link" | "button";
+  hideTrigger?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const open = controlledOpen ?? internalOpen;
+  const setOpen = onOpenChange ?? setInternalOpen;
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const { navigate } = useClientNav();
@@ -37,17 +45,19 @@ export function DeletePurchaseButton({
 
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        className={
-          variant === "link"
-            ? "cursor-pointer text-sm text-danger transition-transform duration-200 hover:scale-[1.04] hover:underline active:scale-[0.98]"
-            : "cursor-pointer rounded-md border border-red-200 bg-danger-soft px-4 py-2.5 text-sm font-medium text-danger transition-[colors,transform,box-shadow] duration-200 ease-out hover:scale-[1.04] hover:bg-red-100 hover:shadow-sm active:scale-[0.98]"
-        }
-      >
-        Delete
-      </button>
+      {!hideTrigger && (
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className={
+            variant === "link"
+              ? "cursor-pointer text-sm text-danger transition-transform duration-200 hover:scale-[1.04] hover:underline active:scale-[0.98]"
+              : "cursor-pointer rounded-md border border-red-200 bg-danger-soft px-4 py-2.5 text-sm font-medium text-danger transition-[colors,transform,box-shadow] duration-200 ease-out hover:scale-[1.04] hover:bg-red-100 hover:shadow-sm active:scale-[0.98]"
+          }
+        >
+          Delete
+        </button>
+      )}
       <ConfirmModal
         open={open}
         title="Delete purchase?"
