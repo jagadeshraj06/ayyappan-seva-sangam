@@ -9,8 +9,9 @@ import {
   ShoppingBag,
   Lock,
 } from "lucide-react";
+import Image from "next/image";
 import { lockApp } from "@/actions/auth";
-import { BRAND_NAME, BRAND_TAGLINE } from "@/lib/brand";
+import { BRAND_LOGO, BRAND_NAME, BRAND_TAGLINE } from "@/lib/brand";
 import { AppLink, usePathname } from "@/lib/client-nav";
 
 const nav = [
@@ -41,10 +42,26 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   return (
     <aside className="flex h-full flex-col border-r border-border bg-white">
       <div className="border-b border-border px-5 py-5">
-        <p className="font-[family-name:var(--font-display)] text-sm font-semibold leading-snug tracking-tight text-foreground">
-          {BRAND_NAME}
-        </p>
-        <p className="mt-1.5 text-xs text-muted">{BRAND_TAGLINE}</p>
+        <AppLink
+          href="/"
+          onClick={onNavigate}
+          className="flex flex-col items-center gap-3 text-center"
+        >
+          <Image
+            src={BRAND_LOGO}
+            alt={BRAND_NAME}
+            width={112}
+            height={112}
+            className="h-24 w-24 rounded-full object-cover shadow-sm ring-1 ring-border"
+            priority
+          />
+          <div>
+            <p className="font-[family-name:var(--font-display)] text-sm font-semibold leading-snug tracking-tight text-foreground">
+              {BRAND_NAME}
+            </p>
+            <p className="mt-1.5 text-xs text-muted">{BRAND_TAGLINE}</p>
+          </div>
+        </AppLink>
       </div>
 
       <nav className="flex-1 space-y-0.5 px-3 py-4">

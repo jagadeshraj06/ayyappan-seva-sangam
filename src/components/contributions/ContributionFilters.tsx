@@ -71,15 +71,6 @@ export function ContributionFilters({
           />
         </label>
         <label className="flex flex-col gap-1.5 text-sm">
-          <span className="font-medium">Phone</span>
-          <input
-            name="phone"
-            defaultValue={values.phone ?? ""}
-            placeholder="Phone number"
-            className="rounded-md border border-border-strong px-3 py-2.5"
-          />
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm">
           <span className="font-medium">Type</span>
           <select
             name="type"
@@ -163,41 +154,22 @@ export function ContributionFilters({
       </form>
 
       {showExport && (
-        <div className="mt-4 space-y-3 border-t border-border pt-4">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="w-full text-xs font-medium uppercase tracking-wide text-muted sm:w-auto sm:self-center">
-              Download pending list
-            </span>
-            <a
-              href="/api/export?format=xlsx&scope=pending"
-              className="cursor-pointer rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-surface"
-            >
-              .xlsx
-            </a>
-            <a
-              href="/api/export?format=csv&scope=pending"
-              className="cursor-pointer rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-surface"
-            >
-              .csv
-            </a>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="w-full text-xs font-medium uppercase tracking-wide text-muted sm:w-auto sm:self-center">
-              Export filtered
-            </span>
-            <a
-              href={`/api/export?format=xlsx&scope=filtered&${filterQuery}`}
-              className="cursor-pointer rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-surface"
-            >
-              .xlsx
-            </a>
-            <a
-              href={`/api/export?format=csv&scope=filtered&${filterQuery}`}
-              className="cursor-pointer rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-surface"
-            >
-              .csv
-            </a>
-          </div>
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+          <span className="w-full text-xs font-medium uppercase tracking-wide text-muted sm:w-auto sm:self-center">
+            Download
+          </span>
+          <a
+            href="/api/export?format=xlsx&scope=pending"
+            className="cursor-pointer rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-surface"
+          >
+            Pending list
+          </a>
+          <a
+            href={`/api/export?format=xlsx&scope=filtered&${filterQuery}`}
+            className="cursor-pointer rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-surface"
+          >
+            Filtered
+          </a>
         </div>
       )}
     </div>

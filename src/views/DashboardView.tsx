@@ -1,21 +1,41 @@
 "use client";
 
-import { AppLink } from "@/lib/client-nav";
+import { useMemo } from "react";
+import { AppLink, useSearchParams } from "@/lib/client-nav";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { StatCard, Card } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
+import {
+  PAGE_SIZE,
+  Pagination,
+  useSyncedPage,
+} from "@/components/ui/Pagination";
 import { ContributionsTable } from "@/components/contributions/ContributionsTable";
 import { useDataStore } from "@/lib/data-store";
 import {
+  filterContributions,
   selectDashboardStats,
-  selectRecentContributions,
 } from "@/lib/data-selectors";
 import { formatCurrency } from "@/lib/format";
 
 export function DashboardView() {
+  const searchParams = useSearchParams();
   const { contributions, contributors } = useDataStore();
   const stats = selectDashboardStats(contributions, contributors);
-  const recent = selectRecentContributions(contributions, 8);
+  const pageSize = PAGE_SIZE.dashboard;
+  const requestedPage = Number(searchParams.get("page") || "1");
+
+  const result = useMemo(() => {
+    const newestFirst = [...contributions].sort((a, b) =>
+      b.contribution_date.localeCompare(a.contribution_date)
+    );
+    return filterContributions(newestFirst, {
+      page: requestedPage,
+      pageSize,
+    });
+  }, [contributions, requestedPage, pageSize]);
+
+  useSyncedPage(requestedPage, result.page, result.totalPages, "/", undefined);
 
   return (
     <div>
@@ -64,8 +84,18 @@ export function DashboardView() {
             View all
           </AppLink>
         </div>
-        <ContributionsTable contributions={recent} showActions={false} />
+        <ContributionsTable contributions={result.data} showActions={false} />
       </Card>
+
+      <div className="mt-4">
+        <Pagination
+          page={result.page}
+          totalPages={result.totalPages}
+          total={result.total}
+          pageSize={pageSize}
+          basePath="/"
+        />
+      </div>
     </div>
   );
 }

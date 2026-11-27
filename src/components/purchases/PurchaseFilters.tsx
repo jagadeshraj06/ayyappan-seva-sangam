@@ -126,19 +126,13 @@ export function PurchaseFilters({
 
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
         <span className="w-full text-xs font-medium uppercase tracking-wide text-muted sm:w-auto sm:self-center">
-          Download pending list
+          Download
         </span>
         <a
           href="/api/export-purchases?format=xlsx&scope=pending"
           className="cursor-pointer rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-surface"
         >
-          .xlsx
-        </a>
-        <a
-          href="/api/export-purchases?format=csv&scope=pending"
-          className="cursor-pointer rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-surface"
-        >
-          .csv
+          Pending list
         </a>
       </div>
     </div>

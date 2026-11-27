@@ -6,8 +6,6 @@ import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
 import { updateContributor } from "@/actions/contributors";
 import { useDataStore } from "@/lib/data-store";
-import { digitsOnly } from "@/lib/format";
-import { phoneSchema } from "@/lib/validations";
 
 export function EditContributorForm({
   id,
@@ -20,9 +18,6 @@ export function EditContributorForm({
 }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(initialName);
-  const [phone, setPhone] = useState(
-    digitsOnly(initialPhone ?? "").slice(0, 10)
-  );
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -43,17 +38,10 @@ export function EditContributorForm({
         e.preventDefault();
         setError(null);
         setSuccess(null);
-        const phoneCheck = phoneSchema.safeParse(phone);
-        if (!phoneCheck.success) {
-          setError(
-            phoneCheck.error.issues[0]?.message ?? "Invalid phone number"
-          );
-          return;
-        }
         startTransition(async () => {
           const result = await updateContributor(id, {
             name,
-            phone: phoneCheck.data,
+            phone: initialPhone,
           });
           if (!result.success) {
             setError(result.error ?? "Update failed");
@@ -72,16 +60,6 @@ export function EditContributorForm({
         required
         value={name}
         onChange={(e) => setName(e.target.value)}
-      />
-      <Input
-        label="Phone Number"
-        value={phone}
-        onChange={(e) => setPhone(digitsOnly(e.target.value).slice(0, 10))}
-        placeholder="Enter phone number"
-        inputMode="numeric"
-        pattern="(\d{10})?"
-        maxLength={10}
-        autoComplete="tel"
       />
       <div className="flex gap-2">
         <Button type="submit" disabled={pending}>

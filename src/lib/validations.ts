@@ -1,10 +1,9 @@
 import { z } from "zod";
 
-/** Empty → null; if provided must be exactly 10 digits */
+/** Empty/null → null; if provided must be exactly 10 digits */
 export const phoneSchema = z
-  .string()
-  .trim()
-  .transform((v) => v.replace(/\D/g, ""))
+  .union([z.string(), z.null(), z.undefined()])
+  .transform((v) => (v == null ? "" : String(v).trim().replace(/\D/g, "")))
   .refine((v) => v.length === 0 || v.length === 10, {
     message: "Phone number must be exactly 10 digits",
   })

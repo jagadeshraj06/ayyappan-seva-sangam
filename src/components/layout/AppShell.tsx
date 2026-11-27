@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { Menu, X } from "lucide-react";
-import { BRAND_NAME } from "@/lib/brand";
+import { BRAND_LOGO, BRAND_NAME } from "@/lib/brand";
 import { DataProvider, useDataStore } from "@/lib/data-store";
 import { ClientNavProvider } from "@/lib/client-nav";
 import { Sidebar } from "./Sidebar";
@@ -44,8 +45,16 @@ function AppContent() {
           >
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
-          <div className="min-w-0">
-            <p className="font-[family-name:var(--font-display)] text-xs font-semibold leading-snug sm:text-sm">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <Image
+              src={BRAND_LOGO}
+              alt=""
+              width={36}
+              height={36}
+              className="h-9 w-9 shrink-0 rounded-full object-cover ring-1 ring-border"
+              priority
+            />
+            <p className="min-w-0 font-[family-name:var(--font-display)] text-xs font-semibold leading-snug sm:text-sm">
               {BRAND_NAME}
             </p>
           </div>

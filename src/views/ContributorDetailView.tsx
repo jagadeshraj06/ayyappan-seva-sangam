@@ -8,7 +8,7 @@ import { ContributionsTable } from "@/components/contributions/ContributionsTabl
 import { EditContributorForm } from "@/components/contributors/EditContributorForm";
 import { useDataStore } from "@/lib/data-store";
 import { selectContributorDetail } from "@/lib/data-selectors";
-import { formatCurrency, formatDate, formatPhone } from "@/lib/format";
+import { formatCurrency, formatDate } from "@/lib/format";
 
 export function ContributorDetailView() {
   const params = useParams<{ id: string }>();
@@ -44,7 +44,6 @@ export function ContributorDetailView() {
     <div>
       <PageHeader
         title={contributor.name}
-        description={`Phone: ${formatPhone(contributor.phone)}`}
         actions={
           <>
             <EditContributorForm

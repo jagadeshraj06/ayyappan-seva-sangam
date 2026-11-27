@@ -4,7 +4,11 @@ import { useMemo } from "react";
 import { useSearchParams } from "@/lib/client-nav";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
-import { Pagination } from "@/components/ui/Pagination";
+import {
+  PAGE_SIZE,
+  Pagination,
+  useSyncedPage,
+} from "@/components/ui/Pagination";
 import { ContributionFilters } from "@/components/contributions/ContributionFilters";
 import { ContributionsTable } from "@/components/contributions/ContributionsTable";
 import { useDataStore } from "@/lib/data-store";
@@ -14,6 +18,8 @@ import type { ContributionStatus, ContributionType } from "@/lib/types";
 export function ContributionsView() {
   const searchParams = useSearchParams();
   const { contributions } = useDataStore();
+  const pageSize = PAGE_SIZE.contributions;
+  const requestedPage = Number(searchParams.get("page") || "1");
 
   const filterValues = {
     name: searchParams.get("name") || undefined,
@@ -32,10 +38,18 @@ export function ContributionsView() {
     () =>
       filterContributions(contributions, {
         ...filterValues,
-        page: Number(searchParams.get("page") || "1"),
-        pageSize: 20,
+        page: requestedPage,
+        pageSize,
       }),
-    [contributions, searchParams]
+    [contributions, searchParams, requestedPage, pageSize]
+  );
+
+  useSyncedPage(
+    requestedPage,
+    result.page,
+    result.totalPages,
+    "/contributions",
+    filterValues
   );
 
   const hasFilters = Object.values(filterValues).some(Boolean);
@@ -49,10 +63,9 @@ export function ContributionsView() {
 
       <ContributionFilters values={filterValues} showExport />
 
-      <div className="mt-4 text-sm text-muted">
-        Showing {result.data.length} of {result.total} records
-        {hasFilters ? " · filters work together" : ""}
-      </div>
+      {hasFilters && (
+        <div className="mt-4 text-sm text-muted">Filters work together</div>
+      )}
 
       <Card className="mt-4 overflow-hidden">
         <ContributionsTable contributions={result.data} />
@@ -63,6 +76,7 @@ export function ContributionsView() {
           page={result.page}
           totalPages={result.totalPages}
           total={result.total}
+          pageSize={pageSize}
           basePath="/contributions"
           searchParams={filterValues}
         />

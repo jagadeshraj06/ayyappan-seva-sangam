@@ -4,19 +4,25 @@ import { AppLink, useClientNav, useSearchParams } from "@/lib/client-nav";
 import { useMemo } from "react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Card } from "@/components/ui/Card";
-import { Pagination } from "@/components/ui/Pagination";
+import {
+  PAGE_SIZE,
+  Pagination,
+  useSyncedPage,
+} from "@/components/ui/Pagination";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { useDataStore } from "@/lib/data-store";
 import { selectContributorSummaries } from "@/lib/data-selectors";
 import { ContributionStatusBadge } from "@/components/ui/Badge";
-import { formatCurrency, formatDate, formatPhone } from "@/lib/format";
+import { formatCurrency, formatDate } from "@/lib/format";
 
 export function ContributorsView() {
   const searchParams = useSearchParams();
   const { navigate } = useClientNav();
   const { contributors, contributions } = useDataStore();
   const search = searchParams.get("q") ?? "";
-  const page = Number(searchParams.get("page") || "1");
+  const requestedPage = Number(searchParams.get("page") || "1");
+  const pageSize = PAGE_SIZE.contributors;
+  const listParams = { q: search || undefined };
 
   const result = useMemo(
     () =>
@@ -24,10 +30,18 @@ export function ContributorsView() {
         contributors,
         contributions,
         search,
-        page,
-        20
+        requestedPage,
+        pageSize
       ),
-    [contributors, contributions, search, page]
+    [contributors, contributions, search, requestedPage, pageSize]
+  );
+
+  useSyncedPage(
+    requestedPage,
+    result.page,
+    result.totalPages,
+    "/contributors",
+    listParams
   );
 
   return (
@@ -49,7 +63,7 @@ export function ContributorsView() {
         <input
           name="q"
           defaultValue={search}
-          placeholder="Search by name or phone"
+          placeholder="Search by name"
           className="min-w-[220px] flex-1 rounded-md border border-border-strong px-3 py-2.5 text-sm"
         />
         <button
@@ -80,7 +94,6 @@ export function ContributorsView() {
               <thead>
                 <tr className="border-b border-border text-xs uppercase tracking-wide text-muted">
                   <th className="px-4 py-3 font-medium">Name</th>
-                  <th className="px-4 py-3 font-medium">Phone</th>
                   <th className="px-4 py-3 font-medium">Total money</th>
                   <th className="px-4 py-3 font-medium">Contributions</th>
                   <th className="px-4 py-3 font-medium">Status</th>
@@ -100,9 +113,6 @@ export function ContributorsView() {
                       >
                         {c.name}
                       </AppLink>
-                    </td>
-                    <td className="px-4 py-3 text-muted">
-                      {formatPhone(c.phone)}
                     </td>
                     <td className="px-4 py-3">
                       {formatCurrency(c.total_money)}
@@ -137,8 +147,9 @@ export function ContributorsView() {
           page={result.page}
           totalPages={result.totalPages}
           total={result.total}
+          pageSize={pageSize}
           basePath="/contributors"
-          searchParams={{ q: search || undefined }}
+          searchParams={listParams}
         />
       </div>
     </div>

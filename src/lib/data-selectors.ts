@@ -18,15 +18,17 @@ function paginate<T>(
   page = 1,
   pageSize = 20
 ): PaginatedResult<T> {
-  const safePage = Math.max(1, page);
   const size = Math.max(1, pageSize);
   const total = items.length;
   const totalPages = total === 0 ? 0 : Math.ceil(total / size);
+  const requested = Number.isFinite(page) ? Math.floor(page) : 1;
+  const safePage =
+    totalPages === 0 ? 1 : Math.min(Math.max(1, requested), totalPages);
   const start = (safePage - 1) * size;
   return {
     data: items.slice(start, start + size),
     total,
-    page: totalPages === 0 ? 1 : Math.min(safePage, totalPages),
+    page: safePage,
     pageSize: size,
     totalPages,
   };

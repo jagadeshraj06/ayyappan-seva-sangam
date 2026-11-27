@@ -13,10 +13,9 @@ import type {
   ContributionType,
   ContributionWithRelations,
 } from "@/lib/types";
-import { todayISODate, formatPhone, digitsOnly } from "@/lib/format";
+import { todayISODate } from "@/lib/format";
 import { useDataStore } from "@/lib/data-store";
 import { searchContributorsLocal } from "@/lib/data-selectors";
-import { phoneSchema } from "@/lib/validations";
 import { Select } from "@/components/ui/Select";
 
 type GoodsRow = {
@@ -55,8 +54,8 @@ export function ContributionForm({
 
   const [contributorId, setContributorId] = useState(initial?.contributor_id ?? "");
   const [name, setName] = useState(initial?.contributors.name ?? "");
-  const [phone, setPhone] = useState(
-    digitsOnly(initial?.contributors.phone ?? "").slice(0, 10)
+  const [phone, setPhone] = useState<string | null>(
+    initial?.contributors.phone ?? null
   );
   const [type, setType] = useState<ContributionType>(
     initial?.contribution_type ?? "money"
@@ -99,7 +98,7 @@ export function ContributionForm({
   const selectContributor = (hit: SearchHit) => {
     setContributorId(hit.id);
     setName(hit.name);
-    setPhone(digitsOnly(hit.phone ?? "").slice(0, 10));
+    setPhone(hit.phone);
     setShowHits(false);
   };
 
@@ -108,16 +107,10 @@ export function ContributionForm({
     setError(null);
     setSuccess(null);
 
-    const phoneCheck = phoneSchema.safeParse(phone);
-    if (!phoneCheck.success) {
-      setError(phoneCheck.error.issues[0]?.message ?? "Invalid phone number");
-      return;
-    }
-
     const payload = {
       contributor_id: contributorId || null,
       contributor_name: name,
-      phone: phoneCheck.data,
+      phone,
       contribution_type: type,
       status,
       amount: type === "money" ? Number(amount) : null,
@@ -170,7 +163,10 @@ export function ContributionForm({
             value={name}
             onChange={(e) => {
               setName(e.target.value);
-              if (contributorId) setContributorId("");
+              if (contributorId) {
+                setContributorId("");
+                setPhone(null);
+              }
             }}
             onFocus={() => hits.length > 0 && setShowHits(true)}
             placeholder="Start typing a name…"
@@ -192,7 +188,6 @@ export function ContributionForm({
                     >
                       <span className="font-medium text-foreground">
                         {hit.name}
-                        {hit.phone ? ` · ${formatPhone(hit.phone)}` : ""}
                       </span>
                       <span className="text-xs text-muted">
                         {hit.contribution_count} contribution
@@ -208,6 +203,7 @@ export function ContributionForm({
                   className="w-full border-t border-border px-3 py-2.5 text-left text-sm font-medium text-accent hover:bg-accent-soft"
                   onClick={() => {
                     setContributorId("");
+                    setPhone(null);
                     setShowHits(false);
                   }}
                 >
@@ -217,17 +213,6 @@ export function ContributionForm({
             </div>
           )}
         </div>
-
-        <Input
-          label="Phone Number"
-          value={phone}
-          onChange={(e) => setPhone(digitsOnly(e.target.value).slice(0, 10))}
-          placeholder="Enter phone number"
-          inputMode="numeric"
-          pattern="(\d{10})?"
-          maxLength={10}
-          autoComplete="tel"
-        />
 
         <fieldset>
           <legend className="mb-2 text-sm font-medium text-foreground">

@@ -6,7 +6,11 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, StatCard } from "@/components/ui/Card";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
-import { Pagination } from "@/components/ui/Pagination";
+import {
+  PAGE_SIZE,
+  Pagination,
+  useSyncedPage,
+} from "@/components/ui/Pagination";
 import { PurchaseFilters } from "@/components/purchases/PurchaseFilters";
 import { PurchasesTable } from "@/components/purchases/PurchasesTable";
 import { useDataStore } from "@/lib/data-store";
@@ -18,6 +22,8 @@ export function PurchasesView() {
   const searchParams = useSearchParams();
   const { purchases } = useDataStore();
   const quick = searchParams.get("quick") || undefined;
+  const pageSize = PAGE_SIZE.purchases;
+  const requestedPage = Number(searchParams.get("page") || "1");
 
   const filterValues = {
     item: searchParams.get("item") || undefined,
@@ -44,10 +50,18 @@ export function PurchasesView() {
         dueTo: filterValues.dueTo,
         pendingOnly: quick === "pending",
         overdueOnly: quick === "overdue",
-        page: Number(searchParams.get("page") || "1"),
-        pageSize: 20,
+        page: requestedPage,
+        pageSize,
       }),
-    [purchases, searchParams, quick]
+    [purchases, searchParams, quick, requestedPage, pageSize]
+  );
+
+  useSyncedPage(
+    requestedPage,
+    result.page,
+    result.totalPages,
+    "/purchases",
+    filterValues
   );
 
   return (
@@ -109,10 +123,6 @@ export function PurchasesView() {
         <PurchaseFilters values={filterValues} />
       </div>
 
-      <div className="mt-4 text-sm text-muted">
-        Showing {result.data.length} of {result.total} purchases
-      </div>
-
       <Card className="mt-4 overflow-hidden">
         <PurchasesTable purchases={result.data} />
       </Card>
@@ -122,6 +132,7 @@ export function PurchasesView() {
           page={result.page}
           totalPages={result.totalPages}
           total={result.total}
+          pageSize={pageSize}
           basePath="/purchases"
           searchParams={filterValues}
         />

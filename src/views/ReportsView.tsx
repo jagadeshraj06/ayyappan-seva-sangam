@@ -6,7 +6,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { Card, StatCard } from "@/components/ui/Card";
 import { useDataStore } from "@/lib/data-store";
 import { selectReportData } from "@/lib/data-selectors";
-import { formatCurrency, formatDate, formatPhone } from "@/lib/format";
+import { formatCurrency, formatDate } from "@/lib/format";
 
 const currentYear = new Date().getFullYear();
 
@@ -22,14 +22,12 @@ const EXPORT_SCOPES = [
 ] as const;
 
 type ExportScope = (typeof EXPORT_SCOPES)[number]["value"];
-type ExportFormat = "xlsx" | "csv";
 
 export function ReportsView() {
   const searchParams = useSearchParams();
   const { navigate } = useClientNav();
   const { contributions } = useDataStore();
   const [exportScope, setExportScope] = useState<ExportScope>("filtered");
-  const [exportFormat, setExportFormat] = useState<ExportFormat>("xlsx");
 
   const filters = {
     fromDate: searchParams.get("fromDate") || undefined,
@@ -54,7 +52,7 @@ export function ReportsView() {
   });
   const filterQuery = qs.toString();
 
-  const exportHref = `/api/export?format=${exportFormat}&scope=${exportScope}${
+  const exportHref = `/api/export?format=xlsx&scope=${exportScope}${
     filterQuery ? `&${filterQuery}` : ""
   }`;
 
@@ -192,41 +190,9 @@ export function ReportsView() {
               </select>
             </label>
 
-            <div className="flex flex-col gap-1.5 text-sm">
-              <span className="font-medium">Format</span>
-              <div
-                className="inline-flex rounded-md border border-border-strong p-0.5"
-                role="group"
-                aria-label="Export format"
-              >
-                {(
-                  [
-                    { value: "xlsx", label: "Excel" },
-                    { value: "csv", label: "CSV" },
-                  ] as const
-                ).map((opt) => {
-                  const active = exportFormat === opt.value;
-                  return (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      onClick={() => setExportFormat(opt.value)}
-                      className={`cursor-pointer rounded px-3 py-2 text-sm font-medium transition-colors duration-150 ${
-                        active
-                          ? "bg-accent text-white"
-                          : "text-muted hover:bg-surface hover:text-foreground"
-                      }`}
-                    >
-                      {opt.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
             <a
               href={exportHref}
-              className="inline-flex cursor-pointer items-center justify-center rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-white transition-[colors,transform,box-shadow] duration-200 ease-out hover:scale-[1.04] hover:bg-accent-hover hover:shadow-md active:scale-[0.98] sm:ml-auto"
+              className="inline-flex cursor-pointer items-center justify-center rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-white transition-[colors,transform,box-shadow] duration-200 ease-out hover:scale-[1.04] hover:bg-accent-hover hover:shadow-md active:scale-[0.98]"
             >
               Download
             </a>
@@ -257,7 +223,6 @@ export function ReportsView() {
               <thead>
                 <tr className="border-b border-border text-xs text-muted">
                   <th className="px-4 py-2 font-medium">Name</th>
-                  <th className="px-4 py-2 font-medium">Phone</th>
                   <th className="px-4 py-2 font-medium">Total</th>
                   <th className="px-4 py-2 font-medium">#</th>
                 </tr>
@@ -265,7 +230,7 @@ export function ReportsView() {
               <tbody>
                 {report.contributorWise.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-4 py-8 text-center text-muted">
+                    <td colSpan={3} className="px-4 py-8 text-center text-muted">
                       No money contributions in this period
                     </td>
                   </tr>
@@ -273,9 +238,6 @@ export function ReportsView() {
                   report.contributorWise.map((row) => (
                     <tr key={row.id} className="border-b border-border">
                       <td className="px-4 py-2">{row.name}</td>
-                      <td className="px-4 py-2 text-muted">
-                        {formatPhone(row.phone)}
-                      </td>
                       <td className="px-4 py-2">{formatCurrency(row.total)}</td>
                       <td className="px-4 py-2 text-muted">{row.count}</td>
                     </tr>

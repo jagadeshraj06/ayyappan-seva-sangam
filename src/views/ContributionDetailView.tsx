@@ -7,11 +7,7 @@ import { ContributionStatusBadge, TypeBadge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { DeleteContributionButton } from "@/components/contributions/DeleteContributionButton";
 import { useDataStore } from "@/lib/data-store";
-import {
-  formatAmountOrItems,
-  formatDate,
-  formatPhone,
-} from "@/lib/format";
+import { formatAmountOrItems, formatDate } from "@/lib/format";
 
 export function ContributionDetailView() {
   const params = useParams<{ id: string }>();
@@ -67,12 +63,6 @@ export function ContributionDetailView() {
               >
                 {contribution.contributors.name}
               </AppLink>
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs uppercase tracking-wide text-muted">Phone</dt>
-            <dd className="mt-1">
-              {formatPhone(contribution.contributors.phone)}
             </dd>
           </div>
           <div>

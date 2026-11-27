@@ -9,11 +9,7 @@ import { DeleteContributionButton } from "./DeleteContributionButton";
 import { updateContributionStatus } from "@/actions/contributions";
 import { useDataStore } from "@/lib/data-store";
 import type { ContributionWithRelations } from "@/lib/types";
-import {
-  formatAmountOrItems,
-  formatDate,
-  formatPhone,
-} from "@/lib/format";
+import { formatAmountOrItems, formatDate } from "@/lib/format";
 
 export function ContributionsTable({
   contributions,
@@ -54,12 +50,11 @@ export function ContributionsTable({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[860px] text-left text-sm">
+      <table className="w-full min-w-[760px] text-left text-sm">
         <thead>
           <tr className="border-b border-border text-xs uppercase tracking-wide text-muted">
             <th className="px-4 py-3 font-medium">Date</th>
             <th className="px-4 py-3 font-medium">Contributor</th>
-            <th className="px-4 py-3 font-medium">Phone</th>
             <th className="px-4 py-3 font-medium">Type</th>
             <th className="px-4 py-3 font-medium">Amount / Item</th>
             <th className="px-4 py-3 font-medium">Status</th>
@@ -87,9 +82,6 @@ export function ContributionsTable({
                   >
                     {c.contributors.name}
                   </AppLink>
-                </td>
-                <td className="whitespace-nowrap px-4 py-3 text-muted">
-                  {formatPhone(c.contributors.phone)}
                 </td>
                 <td className="px-4 py-3">
                   <TypeBadge type={c.contribution_type} />
