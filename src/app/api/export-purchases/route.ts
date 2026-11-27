@@ -38,7 +38,6 @@ export async function GET(request: NextRequest) {
     pageSize: 10000,
   };
 
-  // Explicit pending scope = any purchase with unpaid balance
   if (scope === "pending") {
     filters.pendingOnly = true;
     filters.status = undefined;
@@ -49,7 +48,6 @@ export async function GET(request: NextRequest) {
     filters.pendingOnly = quick === "pending";
     filters.overdueOnly = quick === "overdue";
   }
-  // scope === "all" → no status restriction
 
   try {
     const result = await getPurchases(filters);
@@ -67,10 +65,19 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const buffer = purchasesToXLSXBuffer(
+    const buffer = await purchasesToXLSXBuffer(
       rows,
-      scope === "pending" ? "Pending" : "Purchases"
+      scope === "pending" ? "Pending" : "Purchases",
+      {
+        website: request.nextUrl.origin,
+        scopeLabel: scope === "pending" ? "Pending purchases" : scope,
+        fromDate: filters.fromDate,
+        toDate: filters.toDate,
+        status: filters.status,
+        dataDates: result.data.map((p) => p.purchase_date),
+      }
     );
+
     return new NextResponse(new Uint8Array(buffer), {
       headers: {
         "Content-Type":

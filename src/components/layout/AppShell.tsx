@@ -10,6 +10,7 @@ import { Sidebar } from "./Sidebar";
 import { AppViews } from "./AppViews";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { ToastProvider } from "@/components/ui/Toast";
 
 function AppContent() {
   const [open, setOpen] = useState(false);
@@ -90,7 +91,9 @@ export function AppShell() {
   return (
     <ClientNavProvider>
       <DataProvider>
-        <AppContent />
+        <ToastProvider>
+          <AppContent />
+        </ToastProvider>
       </DataProvider>
     </ClientNavProvider>
   );

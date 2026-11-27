@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/Input";
 import { Textarea } from "@/components/ui/Textarea";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
+import { useToast } from "@/components/ui/Toast";
 import { createContribution, updateContribution } from "@/actions/contributions";
 import type {
   ContributionStatus,
@@ -16,6 +17,7 @@ import type {
 import { todayISODate } from "@/lib/format";
 import { useDataStore } from "@/lib/data-store";
 import { searchContributorsLocal } from "@/lib/data-selectors";
+import { contributionSchema } from "@/lib/validations";
 import { Select } from "@/components/ui/Select";
 
 type GoodsRow = {
@@ -47,10 +49,10 @@ export function ContributionForm({
   initial?: ContributionWithRelations;
 }) {
   const { navigate, back } = useClientNav();
+  const toast = useToast();
   const { refresh, contributors, contributions } = useDataStore();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState<string | null>(null);
 
   const [contributorId, setContributorId] = useState(initial?.contributor_id ?? "");
   const [name, setName] = useState(initial?.contributors.name ?? "");
@@ -102,10 +104,24 @@ export function ContributionForm({
     setShowHits(false);
   };
 
+  const resetCreateForm = () => {
+    setContributorId("");
+    setName("");
+    setPhone(null);
+    setType("money");
+    setStatus("paid");
+    setAmount("");
+    setDate(todayISODate());
+    setNotes("");
+    setItems([emptyItem()]);
+    setHits([]);
+    setShowHits(false);
+    setError(null);
+  };
+
   const onSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    setSuccess(null);
 
     const payload = {
       contributor_id: contributorId || null,
@@ -113,7 +129,7 @@ export function ContributionForm({
       phone,
       contribution_type: type,
       status,
-      amount: type === "money" ? Number(amount) : null,
+      amount: type === "money" ? (amount === "" ? null : Number(amount)) : null,
       contribution_date: date,
       notes: notes || null,
       items:
@@ -127,25 +143,44 @@ export function ContributionForm({
           : [],
     };
 
+    const parsed = contributionSchema.safeParse(payload);
+    if (!parsed.success) {
+      const message =
+        parsed.error.issues[0]?.message ?? "Please check the form fields";
+      setError(message);
+      toast.error(message);
+      return;
+    }
+
     startTransition(async () => {
-      const result =
-        mode === "edit" && initial
-          ? await updateContribution(initial.id, payload)
-          : await createContribution(payload);
+      try {
+        const result =
+          mode === "edit" && initial
+            ? await updateContribution(initial.id, parsed.data)
+            : await createContribution(parsed.data);
 
-      if (!result.success) {
-        setError(result.error ?? "Something went wrong");
-        return;
-      }
+        if (!result.success) {
+          const message = result.error ?? "Something went wrong";
+          setError(message);
+          toast.error(message);
+          return;
+        }
 
-      setSuccess(
-        mode === "edit" ? "Contribution updated." : "Contribution saved."
-      );
-      await refresh();
-      if (mode === "create") {
-        navigate(`/contributions/${result.data?.id}`);
-      } else {
+        await refresh();
+
+        if (mode === "create") {
+          toast.success("Contribution saved. You can add another.");
+          resetCreateForm();
+          return;
+        }
+
+        toast.success("Contribution updated.");
         navigate(`/contributions/${initial!.id}`);
+      } catch (err) {
+        const message =
+          err instanceof Error ? err.message : "Unexpected error while saving";
+        setError(message);
+        toast.error(message);
       }
     });
   };
@@ -153,7 +188,6 @@ export function ContributionForm({
   return (
     <form onSubmit={onSubmit} className="mx-auto max-w-2xl space-y-6">
       {error && <Alert variant="error">{error}</Alert>}
-      {success && <Alert variant="success">{success}</Alert>}
 
       <div className="relative space-y-4 rounded-lg border border-border bg-white p-5 sm:p-6">
         <div className="relative">

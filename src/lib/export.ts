@@ -1,4 +1,8 @@
+import fs from "fs";
+import path from "path";
+import ExcelJS from "exceljs";
 import * as XLSX from "xlsx";
+import { BRAND_NAME, BRAND_SHORT } from "@/lib/brand";
 import type { ContributionWithRelations, PurchaseComputed } from "./types";
 import {
   formatAmountOrItems,
@@ -55,6 +59,33 @@ export type PurchaseExportRow = {
   Notes: string;
 };
 
+export type ExportMeta = {
+  website?: string | null;
+  scopeLabel?: string;
+  fromDate?: string;
+  toDate?: string;
+  year?: string;
+  month?: string;
+  status?: string;
+  /** ISO date strings from the exported rows, used when filters omit a range */
+  dataDates?: string[];
+};
+
+const MONTH_NAMES = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
 export function contributionsToRows(
   contributions: ContributionWithRelations[]
 ): ExportRow[] {
@@ -93,17 +124,151 @@ export function purchasesToRows(
   }));
 }
 
-function colWidth(header: string, rows: Record<string, unknown>[]): number {
-  let max = header.length;
-  for (const row of rows) {
-    const value = row[header];
-    const len = value == null || value === "" ? 0 : String(value).length;
-    if (len > max) max = len;
+export function buildExportTimeframe(meta: ExportMeta = {}): string {
+  if (meta.fromDate || meta.toDate) {
+    const from = meta.fromDate ? formatDate(meta.fromDate) : "Start";
+    const to = meta.toDate ? formatDate(meta.toDate) : "Present";
+    return `${from} – ${to}`;
   }
-  return Math.min(Math.max(max + 2, 12), 48);
+
+  if (meta.year && meta.month) {
+    const monthIndex = Number(meta.month) - 1;
+    const monthName = MONTH_NAMES[monthIndex] ?? meta.month;
+    return `${monthName} ${meta.year}`;
+  }
+
+  if (meta.year) return `Year ${meta.year}`;
+
+  if (meta.month) {
+    const monthIndex = Number(meta.month) - 1;
+    const monthName = MONTH_NAMES[monthIndex] ?? meta.month;
+    return monthName;
+  }
+
+  const dates = (meta.dataDates ?? []).filter(Boolean).sort();
+  if (dates.length === 0) return "All available records";
+  if (dates.length === 1) return formatDate(dates[0]);
+  return `${formatDate(dates[0])} – ${formatDate(dates[dates.length - 1])}`;
 }
 
-/** Build a worksheet with fixed header columns, widths, and Excel autofilter. */
+function logoPath(): string {
+  return path.join(process.cwd(), "public", "brand", "logo.jpg");
+}
+
+async function buildBrandedWorkbook(
+  sheetName: string,
+  columns: readonly string[],
+  rows: Record<string, unknown>[],
+  meta: ExportMeta = {}
+): Promise<Buffer> {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = BRAND_SHORT;
+  workbook.created = new Date();
+
+  const worksheet = workbook.addWorksheet(sheetName.slice(0, 31), {
+    views: [{ state: "frozen", ySplit: 6 }],
+  });
+
+  const timeframe = buildExportTimeframe(meta);
+  const generatedAt = formatDate(new Date().toISOString().slice(0, 10));
+
+  // Reserve space for logo + title block
+  worksheet.getRow(1).height = 18;
+  worksheet.getRow(2).height = 18;
+  worksheet.getRow(3).height = 18;
+  worksheet.getRow(4).height = 14;
+
+  worksheet.mergeCells("B1", "F1");
+  worksheet.getCell("B1").value = BRAND_NAME;
+  worksheet.getCell("B1").font = { bold: true, size: 14, name: "Calibri" };
+  worksheet.getCell("B1").alignment = { vertical: "middle", wrapText: true };
+
+  worksheet.mergeCells("B2", "F2");
+  worksheet.getCell("B2").value = `Timeframe: ${timeframe}`;
+  worksheet.getCell("B2").font = { size: 11 };
+
+  if (meta.status) {
+    worksheet.mergeCells("B3", "F3");
+    worksheet.getCell("B3").value = `Status filter: ${meta.status}`;
+    worksheet.getCell("B3").font = { size: 10, color: { argb: "FF555555" } };
+  }
+
+  worksheet.mergeCells("B4", "F4");
+  worksheet.getCell("B4").value = `Generated on: ${generatedAt}`;
+  worksheet.getCell("B4").font = { size: 10, color: { argb: "FF777777" } };
+
+  try {
+    if (fs.existsSync(logoPath())) {
+      const imageId = workbook.addImage({
+        filename: logoPath(),
+        extension: "jpeg",
+      });
+      worksheet.addImage(imageId, {
+        tl: { col: 0, row: 0 },
+        ext: { width: 88, height: 88 },
+        editAs: "oneCell",
+      });
+    }
+  } catch {
+    // Logo is optional — continue without it if unavailable
+  }
+
+  const headerRowIndex = 6;
+  const headerRow = worksheet.getRow(headerRowIndex);
+  columns.forEach((col, index) => {
+    const cell = headerRow.getCell(index + 1);
+    cell.value = col;
+    cell.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    cell.fill = {
+      type: "pattern",
+      pattern: "solid",
+      fgColor: { argb: "FFC45C26" },
+    };
+    cell.alignment = { vertical: "middle", wrapText: true };
+    cell.border = {
+      top: { style: "thin", color: { argb: "FFDDDDDD" } },
+      left: { style: "thin", color: { argb: "FFDDDDDD" } },
+      bottom: { style: "thin", color: { argb: "FFDDDDDD" } },
+      right: { style: "thin", color: { argb: "FFDDDDDD" } },
+    };
+  });
+  headerRow.height = 20;
+
+  rows.forEach((row, rowOffset) => {
+    const excelRow = worksheet.getRow(headerRowIndex + 1 + rowOffset);
+    columns.forEach((col, colIndex) => {
+      const value = row[col];
+      excelRow.getCell(colIndex + 1).value =
+        value === undefined || value === null ? "" : (value as ExcelJS.CellValue);
+    });
+  });
+
+  const lastDataRow = headerRowIndex + Math.max(rows.length, 0);
+  if (rows.length > 0) {
+    worksheet.autoFilter = {
+      from: { row: headerRowIndex, column: 1 },
+      to: { row: lastDataRow, column: columns.length },
+    };
+  }
+
+  columns.forEach((col, index) => {
+    let max = col.length;
+    for (const row of rows) {
+      const value = row[col];
+      const len = value == null || value === "" ? 0 : String(value).length;
+      if (len > max) max = len;
+    }
+    worksheet.getColumn(index + 1).width = Math.min(Math.max(max + 2, 12), 40);
+  });
+  // Keep first column wide enough under the logo block
+  if ((worksheet.getColumn(1).width ?? 12) < 14) {
+    worksheet.getColumn(1).width = 14;
+  }
+
+  const arrayBuffer = await workbook.xlsx.writeBuffer();
+  return Buffer.from(arrayBuffer);
+}
+
 function rowsToSheet(
   rows: Record<string, unknown>[],
   columns: readonly string[]
@@ -117,24 +282,11 @@ function rowsToSheet(
   );
   const worksheet = XLSX.utils.aoa_to_sheet([headerRow, ...dataRows]);
   const lastCol = XLSX.utils.encode_col(columns.length - 1);
-  const lastRow = Math.max(rows.length, 0) + 1; // include header
+  const lastRow = Math.max(rows.length, 0) + 1;
   const range = `A1:${lastCol}${lastRow}`;
   worksheet["!ref"] = range;
   worksheet["!autofilter"] = { ref: range };
-  worksheet["!cols"] = columns.map((col) => ({
-    wch: colWidth(col, rows),
-  }));
   return worksheet;
-}
-
-function sheetToWorkbook(
-  worksheet: XLSX.WorkSheet,
-  sheetName: string
-): Buffer {
-  const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, sheetName.slice(0, 31));
-  const buf = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
-  return Buffer.from(buf);
 }
 
 export function toCSV(rows: ExportRow[]): string {
@@ -142,14 +294,12 @@ export function toCSV(rows: ExportRow[]): string {
   return XLSX.utils.sheet_to_csv(worksheet);
 }
 
-export function toXLSXBuffer(
+export async function toXLSXBuffer(
   rows: ExportRow[],
-  sheetName = "Contributions"
-): Buffer {
-  return sheetToWorkbook(
-    rowsToSheet(rows, CONTRIBUTION_EXPORT_COLUMNS),
-    sheetName
-  );
+  sheetName = "Contributions",
+  meta: ExportMeta = {}
+): Promise<Buffer> {
+  return buildBrandedWorkbook(sheetName, CONTRIBUTION_EXPORT_COLUMNS, rows, meta);
 }
 
 export function purchasesToCSV(rows: PurchaseExportRow[]): string {
@@ -157,11 +307,12 @@ export function purchasesToCSV(rows: PurchaseExportRow[]): string {
   return XLSX.utils.sheet_to_csv(worksheet);
 }
 
-export function purchasesToXLSXBuffer(
+export async function purchasesToXLSXBuffer(
   rows: PurchaseExportRow[],
-  sheetName = "Purchases"
-): Buffer {
-  return sheetToWorkbook(rowsToSheet(rows, PURCHASE_EXPORT_COLUMNS), sheetName);
+  sheetName = "Purchases",
+  meta: ExportMeta = {}
+): Promise<Buffer> {
+  return buildBrandedWorkbook(sheetName, PURCHASE_EXPORT_COLUMNS, rows, meta);
 }
 
 export function sortNameWise(

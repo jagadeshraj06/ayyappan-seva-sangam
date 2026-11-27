@@ -15,7 +15,6 @@ import type {
   ContributionType,
 } from "@/lib/types";
 
-
 async function assertAccess() {
   const jar = await cookies();
   return verifyAccessToken(jar.get(ACCESS_COOKIE)?.value);
@@ -71,7 +70,6 @@ export async function GET(request: NextRequest) {
       });
       contributions = result.data;
     } else {
-      // filtered / date / name / money / goods — start from filters
       let typeFilter = filters.type;
       if (scope === "money") typeFilter = "money";
       if (scope === "goods") typeFilter = "goods";
@@ -105,7 +103,17 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const buffer = toXLSXBuffer(rows);
+    const buffer = await toXLSXBuffer(rows, "Contributions", {
+      website: request.nextUrl.origin,
+      scopeLabel: scope,
+      fromDate: filters.fromDate,
+      toDate: filters.toDate,
+      year: filters.year,
+      month: filters.month,
+      status: filters.status || (scope === "pending" || scope === "paid" ? scope : undefined),
+      dataDates: contributions.map((c) => c.contribution_date),
+    });
+
     return new NextResponse(new Uint8Array(buffer), {
       headers: {
         "Content-Type":
