@@ -19,7 +19,7 @@ const CONTRIBUTION_SELECT = `
 export async function getDashboardStats(): Promise<DashboardStats> {
   const supabase = getSupabaseAdmin();
 
-  const [contributorsRes, moneyRes, goodsRes] = await Promise.all([
+  const [contributorsRes, moneyRes, goodsRes, pendingRes] = await Promise.all([
     supabase.from("contributors").select("id", { count: "exact", head: true }),
     supabase
       .from("contributions")
@@ -29,13 +29,29 @@ export async function getDashboardStats(): Promise<DashboardStats> {
       .from("contributions")
       .select("id", { count: "exact", head: true })
       .eq("contribution_type", "goods"),
+    supabase
+      .from("contributions")
+      .select("amount, contribution_type")
+      .eq("status", "pending"),
   ]);
 
   if (contributorsRes.error) throw new Error(contributorsRes.error.message);
   if (moneyRes.error) throw new Error(moneyRes.error.message);
   if (goodsRes.error) throw new Error(goodsRes.error.message);
+  if (pendingRes.error) throw new Error(pendingRes.error.message);
 
   const totalCashAmount = (moneyRes.data ?? []).reduce(
+    (sum, row) => sum + Number(row.amount ?? 0),
+    0
+  );
+  const pendingRows = pendingRes.data ?? [];
+  const pendingMoney = pendingRows.filter(
+    (row) => row.contribution_type === "money"
+  );
+  const pendingGoodsCount = pendingRows.filter(
+    (row) => row.contribution_type === "goods"
+  ).length;
+  const pendingMoneyAmount = pendingMoney.reduce(
     (sum, row) => sum + Number(row.amount ?? 0),
     0
   );
@@ -46,6 +62,10 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     totalCashAmount,
     totalCashCount: moneyRes.data?.length ?? 0,
     totalGoodsCount: goodsRes.count ?? 0,
+    pendingMoneyAmount,
+    pendingCount: pendingRows.length,
+    pendingMoneyCount: pendingMoney.length,
+    pendingGoodsCount,
   };
 }
 

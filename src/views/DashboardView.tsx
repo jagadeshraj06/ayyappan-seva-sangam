@@ -72,6 +72,56 @@ export function DashboardView() {
         />
       </div>
 
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <StatCard
+          label="Pending Amount"
+          value={formatCurrency(stats.pendingMoneyAmount)}
+          hint={
+            stats.pendingMoneyCount === 0
+              ? "No money pending"
+              : `${stats.pendingMoneyCount} money contribution${
+                  stats.pendingMoneyCount === 1 ? "" : "s"
+                } unpaid`
+          }
+        />
+        <StatCard
+          label="Pending Contributions"
+          value={String(stats.pendingCount)}
+          hint={
+            stats.pendingCount === 0
+              ? "All clear"
+              : [
+                  stats.pendingMoneyCount
+                    ? `${stats.pendingMoneyCount} money`
+                    : null,
+                  stats.pendingGoodsCount
+                    ? `${stats.pendingGoodsCount} goods`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")
+          }
+        />
+        <Card className="flex flex-col justify-between p-5">
+          <div>
+            <p className="text-sm text-muted">Pending follow-up</p>
+            <p className="mt-2 text-sm text-foreground">
+              {stats.pendingCount === 0
+                ? "No pending contributions right now."
+                : "Review unpaid / incomplete contributions and mark them paid when received."}
+            </p>
+          </div>
+          <AppLink
+            href="/contributions?status=pending"
+            className="mt-4 text-sm font-medium text-accent hover:underline"
+          >
+            {stats.pendingCount === 0
+              ? "Open contributions"
+              : "View pending list →"}
+          </AppLink>
+        </Card>
+      </div>
+
       <Card className="mt-6 overflow-hidden sm:mt-8">
         <div className="flex items-center justify-between border-b border-border px-4 py-4 sm:px-5">
           <h2 className="font-[family-name:var(--font-display)] text-lg font-semibold">

@@ -7,6 +7,7 @@ import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
 import { Button } from "@/components/ui/Button";
 import { Alert } from "@/components/ui/Alert";
+import { useToast } from "@/components/ui/Toast";
 import { createPurchase, updatePurchase } from "@/actions/purchases";
 import type { PaymentMethod, PurchaseComputed } from "@/lib/types";
 import { formatCurrency, todayISODate } from "@/lib/format";
@@ -27,9 +28,11 @@ export function PurchaseForm({
   initial?: PurchaseComputed;
 }) {
   const { navigate, back } = useClientNav();
+  const toast = useToast();
   const { refresh } = useDataStore();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [billInputKey, setBillInputKey] = useState(0);
 
   const [itemName, setItemName] = useState(initial?.item_name ?? "");
   const [vendorName, setVendorName] = useState(initial?.vendor_name ?? "");
@@ -45,6 +48,21 @@ export function PurchaseForm({
   const [notes, setNotes] = useState(initial?.notes ?? "");
   const [billFile, setBillFile] = useState<File | null>(null);
   const [removeBill, setRemoveBill] = useState(false);
+
+  const resetCreateForm = () => {
+    setItemName("");
+    setVendorName("");
+    setTotalAmount("");
+    setAmountPaid("");
+    setPaymentMethod("cash");
+    setPurchaseDate(todayISODate());
+    setDueDate("");
+    setNotes("");
+    setBillFile(null);
+    setRemoveBill(false);
+    setBillInputKey((k) => k + 1);
+    setError(null);
+  };
 
   const totalNum = Number(totalAmount) || 0;
   const paidNum = Number(amountPaid) || 0;
@@ -71,10 +89,13 @@ export function PurchaseForm({
           removeBill
         );
         if (!result.success) {
-          setError(result.error ?? "Failed to update");
+          const message = result.error ?? "Failed to update";
+          setError(message);
+          toast.error(message);
           return;
         }
         await refresh();
+        toast.success("Purchase updated.");
         navigate(`/purchases/${initial.id}`);
         return;
       }
@@ -94,11 +115,14 @@ export function PurchaseForm({
       );
 
       if (!result.success) {
-        setError(result.error ?? "Failed to save");
+        const message = result.error ?? "Failed to save";
+        setError(message);
+        toast.error(message);
         return;
       }
       await refresh();
-      navigate(`/purchases/${result.data?.id}`);
+      toast.success("Purchase saved. You can add another.");
+      resetCreateForm();
     });
   };
 
@@ -210,6 +234,7 @@ export function PurchaseForm({
 
         <div className="space-y-2">
           <Input
+            key={billInputKey}
             label="Bill / Receipt"
             type="file"
             accept="image/*,application/pdf"

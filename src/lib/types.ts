@@ -54,6 +54,12 @@ export interface DashboardStats {
   totalCashAmount: number;
   totalCashCount: number;
   totalGoodsCount: number;
+  /** Money marked pending (not yet paid) */
+  pendingMoneyAmount: number;
+  /** All pending contributions (money + goods) */
+  pendingCount: number;
+  pendingMoneyCount: number;
+  pendingGoodsCount: number;
 }
 
 export interface ContributionFilters {

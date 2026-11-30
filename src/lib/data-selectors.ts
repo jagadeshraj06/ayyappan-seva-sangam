@@ -40,7 +40,16 @@ export function selectDashboardStats(
 ): DashboardStats {
   const money = contributions.filter((c) => c.contribution_type === "money");
   const goods = contributions.filter((c) => c.contribution_type === "goods");
+  const pending = contributions.filter(
+    (c) => (c.status ?? "paid") === "pending"
+  );
+  const pendingMoney = pending.filter((c) => c.contribution_type === "money");
+  const pendingGoods = pending.filter((c) => c.contribution_type === "goods");
   const totalCashAmount = money.reduce(
+    (s, c) => s + Number(c.amount ?? 0),
+    0
+  );
+  const pendingMoneyAmount = pendingMoney.reduce(
     (s, c) => s + Number(c.amount ?? 0),
     0
   );
@@ -53,6 +62,10 @@ export function selectDashboardStats(
     totalCashAmount,
     totalCashCount: money.length,
     totalGoodsCount: goods.length,
+    pendingMoneyAmount,
+    pendingCount: pending.length,
+    pendingMoneyCount: pendingMoney.length,
+    pendingGoodsCount: pendingGoods.length,
   };
 }
 
