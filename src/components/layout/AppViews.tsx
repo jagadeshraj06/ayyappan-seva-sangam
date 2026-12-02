@@ -13,6 +13,7 @@ import { PurchaseNewView } from "@/views/PurchaseNewView";
 import { PurchaseDetailView } from "@/views/PurchaseDetailView";
 import { PurchaseEditView } from "@/views/PurchaseEditView";
 import { ReportsView } from "@/views/ReportsView";
+import { GoodsTrackingView } from "@/views/GoodsTrackingView";
 import { AppLink } from "@/lib/client-nav";
 
 export function AppViews() {
@@ -44,6 +45,8 @@ export function AppViews() {
       return <PurchaseEditView />;
     case "reports":
       return <ReportsView />;
+    case "goods-tracking":
+      return <GoodsTrackingView />;
     default:
       return (
         <div className="space-y-3">

@@ -7,6 +7,39 @@ import { contributionSchema } from "@/lib/validations";
 import { digitsOnly } from "@/lib/format";
 import type { ActionResult, GoodsItemInput } from "@/lib/types";
 import { searchContributors } from "@/lib/queries";
+import { isGoodsTrackingSchemaError } from "@/lib/goods-schema";
+
+type ContributionItemInsert = {
+  contribution_id: string;
+  item_name: string;
+  quantity: number | null;
+  estimated_value: null;
+  goods_item_id?: string | null;
+  unit?: string | null;
+};
+
+async function insertContributionItems(
+  supabase: ReturnType<typeof getSupabaseAdmin>,
+  items: ContributionItemInsert[]
+) {
+  const { error } = await supabase.from("contribution_items").insert(items);
+  if (error && isGoodsTrackingSchemaError(error)) {
+    const legacy = items.map(
+      ({ contribution_id, item_name, quantity, estimated_value }) => ({
+        contribution_id,
+        item_name,
+        quantity,
+        estimated_value,
+      })
+    );
+    const { error: retry } = await supabase
+      .from("contribution_items")
+      .insert(legacy);
+    if (retry) throw new Error(retry.message);
+    return;
+  }
+  if (error) throw new Error(error.message);
+}
 
 async function findOrCreateContributor(
   name: string,
@@ -94,8 +127,60 @@ function revalidateContributionPaths(contributorId?: string, id?: string) {
   revalidatePath("/contributions");
   revalidatePath("/contributors");
   revalidatePath("/reports");
+  revalidatePath("/goods-tracking");
   if (id) revalidatePath(`/contributions/${id}`);
   if (contributorId) revalidatePath(`/contributors/${contributorId}`);
+}
+
+async function buildContributionItemRows(
+  supabase: ReturnType<typeof getSupabaseAdmin>,
+  items: GoodsItemInput[]
+) {
+  const ids = [
+    ...new Set(
+      items
+        .map((i) => i.goods_item_id)
+        .filter((id): id is string => Boolean(id))
+    ),
+  ];
+
+  const catalogById = new Map<string, { name: string; unit: string }>();
+  let catalogAvailable = true;
+  if (ids.length > 0) {
+    const { data, error } = await supabase
+      .from("goods_items")
+      .select("id, name, unit")
+      .in("id", ids);
+    if (error && isGoodsTrackingSchemaError(error)) {
+      catalogAvailable = false;
+    } else if (error) {
+      throw new Error(error.message);
+    } else {
+      for (const row of data ?? []) {
+        catalogById.set(row.id, { name: row.name, unit: row.unit });
+      }
+    }
+  }
+
+  return items.map((item) => {
+    const catalog = item.goods_item_id
+      ? catalogById.get(item.goods_item_id)
+      : undefined;
+    if (item.goods_item_id && !catalog && catalogAvailable) {
+      throw new Error("Selected goods item was not found");
+    }
+    const row = {
+      item_name: catalog?.name ?? item.item_name.trim(),
+      quantity: item.quantity ?? null,
+      estimated_value: null as null,
+    };
+    if (!catalogAvailable) return row;
+    return {
+      ...row,
+      goods_item_id: item.goods_item_id ?? null,
+      unit: catalog?.unit ?? null,
+    };
+  });
 }
 
 export async function createContribution(
@@ -141,20 +226,23 @@ export async function createContribution(
     }
 
     if (data.contribution_type === "goods" && data.items?.length) {
-      const items = data.items.map((item: GoodsItemInput) => ({
+      const rows = await buildContributionItemRows(supabase, data.items);
+      const items: ContributionItemInsert[] = rows.map((row) => ({
         contribution_id: contribution.id,
-        item_name: item.item_name.trim(),
-        quantity: item.quantity ?? null,
-        estimated_value: null,
+        ...row,
       }));
 
-      const { error: itemsError } = await supabase
-        .from("contribution_items")
-        .insert(items);
-
-      if (itemsError) {
+      try {
+        await insertContributionItems(supabase, items);
+      } catch (itemsError) {
         await supabase.from("contributions").delete().eq("id", contribution.id);
-        return { success: false, error: itemsError.message };
+        return {
+          success: false,
+          error:
+            itemsError instanceof Error
+              ? itemsError.message
+              : "Failed to save items",
+        };
       }
     }
 
@@ -210,17 +298,21 @@ export async function updateContribution(
     await supabase.from("contribution_items").delete().eq("contribution_id", id);
 
     if (data.contribution_type === "goods" && data.items?.length) {
-      const items = data.items.map((item: GoodsItemInput) => ({
+      const rows = await buildContributionItemRows(supabase, data.items);
+      const items: ContributionItemInsert[] = rows.map((row) => ({
         contribution_id: id,
-        item_name: item.item_name.trim(),
-        quantity: item.quantity ?? null,
-        estimated_value: null,
+        ...row,
       }));
-      const { error: itemsError } = await supabase
-        .from("contribution_items")
-        .insert(items);
-      if (itemsError) {
-        return { success: false, error: itemsError.message };
+      try {
+        await insertContributionItems(supabase, items);
+      } catch (itemsError) {
+        return {
+          success: false,
+          error:
+            itemsError instanceof Error
+              ? itemsError.message
+              : "Failed to save items",
+        };
       }
     }
 

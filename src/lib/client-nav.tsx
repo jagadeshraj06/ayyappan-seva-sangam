@@ -217,5 +217,6 @@ export function matchRoute(pathname: string): string {
   if (/^\/purchases\/[^/]+$/.test(path)) return "purchase-detail";
   if (path === "/purchases") return "purchases";
   if (path === "/reports") return "reports";
+  if (path === "/goods-tracking") return "goods-tracking";
   return "not-found";
 }

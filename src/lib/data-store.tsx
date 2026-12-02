@@ -13,6 +13,7 @@ import {
 import type {
   ContributionWithRelations,
   Contributor,
+  GoodsCatalogItem,
   PurchaseWithPayments,
 } from "@/lib/types";
 
@@ -20,6 +21,9 @@ export type BootstrapPayload = {
   contributions: ContributionWithRelations[];
   contributors: Contributor[];
   purchases: PurchaseWithPayments[];
+  goodsItems: GoodsCatalogItem[];
+  /** False until migration 004 is applied on the database */
+  goodsTrackingReady?: boolean;
   fetchedAt: string;
 };
 
@@ -27,6 +31,8 @@ type DataStoreValue = {
   contributions: ContributionWithRelations[];
   contributors: Contributor[];
   purchases: PurchaseWithPayments[];
+  goodsItems: GoodsCatalogItem[];
+  goodsTrackingReady: boolean;
   loaded: boolean;
   loading: boolean;
   error: string | null;
@@ -53,6 +59,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   >([]);
   const [contributors, setContributors] = useState<Contributor[]>([]);
   const [purchases, setPurchases] = useState<PurchaseWithPayments[]>([]);
+  const [goodsItems, setGoodsItems] = useState<GoodsCatalogItem[]>([]);
+  const [goodsTrackingReady, setGoodsTrackingReady] = useState(true);
   const [fetchedAt, setFetchedAt] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -64,6 +72,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     setContributions(payload.contributions ?? []);
     setContributors(payload.contributors ?? []);
     setPurchases(payload.purchases ?? []);
+    setGoodsItems(payload.goodsItems ?? []);
+    setGoodsTrackingReady(payload.goodsTrackingReady !== false);
     setFetchedAt(payload.fetchedAt);
     setLoaded(true);
     loadedRef.current = true;
@@ -82,6 +92,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
         contributions: payload.contributions,
         contributors: payload.contributors,
         purchases: payload.purchases,
+        goodsItems: payload.goodsItems,
+        goodsTrackingReady: payload.goodsTrackingReady,
       });
       // Skip React state updates when nothing changed
       if (snapshotRef.current === nextSnapshot) {
@@ -106,6 +118,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       contributions,
       contributors,
       purchases,
+      goodsItems,
+      goodsTrackingReady,
       loaded,
       loading,
       error,
@@ -118,6 +132,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
       contributions,
       contributors,
       purchases,
+      goodsItems,
+      goodsTrackingReady,
       loaded,
       loading,
       error,

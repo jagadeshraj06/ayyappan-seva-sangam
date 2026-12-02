@@ -10,8 +10,17 @@ export const phoneSchema = z
   .transform((v) => (v.length === 0 ? null : v));
 
 export const goodsItemSchema = z.object({
+  goods_item_id: z.string().uuid().optional().nullable(),
   item_name: z.string().trim().min(1, "Item name is required"),
-  quantity: z.coerce.number().positive().nullable().optional(),
+  quantity: z.coerce.number().positive("Quantity must be greater than 0"),
+});
+
+export const goodsCatalogItemSchema = z.object({
+  name: z.string().trim().min(1, "Item name is required"),
+  target_quantity: z.coerce
+    .number()
+    .positive("Target must be greater than 0"),
+  unit: z.string().trim().min(1, "Unit is required (e.g. kg, packets, liters)"),
 });
 
 export const contributionSchema = z
@@ -47,6 +56,16 @@ export const contributionSchema = z
           code: "custom",
           path: ["items"],
           message: "Add at least one item for goods contributions",
+        });
+      } else {
+        data.items.forEach((item, i) => {
+          if (item.quantity == null || item.quantity <= 0) {
+            ctx.addIssue({
+              code: "custom",
+              path: ["items", i, "quantity"],
+              message: "Enter a quantity for each item",
+            });
+          }
         });
       }
     }
@@ -141,3 +160,4 @@ export type ContributorUpdateInput = z.infer<typeof contributorUpdateSchema>;
 export type PurchaseInput = z.infer<typeof purchaseSchema>;
 export type PurchaseUpdateInput = z.infer<typeof purchaseUpdateSchema>;
 export type PurchasePaymentInput = z.infer<typeof purchasePaymentSchema>;
+export type GoodsCatalogItemInput = z.infer<typeof goodsCatalogItemSchema>;

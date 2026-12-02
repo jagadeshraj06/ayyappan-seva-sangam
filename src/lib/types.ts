@@ -16,7 +16,44 @@ export interface ContributionItem {
   item_name: string;
   quantity: number | null;
   estimated_value: number | null;
+  goods_item_id?: string | null;
+  unit?: string | null;
   created_at: string;
+}
+
+/** User-defined goods with a target quantity (e.g. Rice 300 kg). */
+export interface GoodsCatalogItem {
+  id: string;
+  name: string;
+  target_quantity: number;
+  unit: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface GoodsContributorLine {
+  contributorId: string;
+  contributorName: string;
+  quantity: number;
+}
+
+/** One contribution line tied to a goods item (for detail tables). */
+export interface GoodsContributionLineDetail {
+  lineId: string;
+  contributionId: string;
+  contributionDate: string;
+  contributorName: string;
+  quantity: number | null;
+  status: ContributionStatus;
+}
+
+export interface GoodsTrackingRow {
+  goodsItem: GoodsCatalogItem;
+  targetQuantity: number;
+  unit: string;
+  totalContributed: number;
+  remaining: number;
+  contributors: GoodsContributorLine[];
 }
 
 export interface Contribution {
@@ -90,6 +127,7 @@ export interface ActionResult<T = void> {
 }
 
 export interface GoodsItemInput {
+  goods_item_id?: string | null;
   item_name: string;
   quantity?: number | null;
 }

@@ -7,6 +7,7 @@ import {
   Users,
   FileDown,
   ShoppingBag,
+  Package,
   Lock,
 } from "lucide-react";
 import Image from "next/image";
@@ -19,6 +20,7 @@ const nav = [
   { href: "/contributions/new", label: "Add Contribution", icon: PlusCircle },
   { href: "/contributions", label: "Contributions", icon: List },
   { href: "/contributors", label: "Contributors", icon: Users },
+  { href: "/goods-tracking", label: "Goods tracking", icon: Package },
   { href: "/purchases", label: "Purchases & Payments", icon: ShoppingBag },
   { href: "/reports", label: "Reports / Export", icon: FileDown },
 ];

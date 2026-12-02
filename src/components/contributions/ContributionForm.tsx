@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { useClientNav } from "@/lib/client-nav";
 import { Plus, X } from "lucide-react";
 import { Input } from "@/components/ui/Input";
@@ -19,9 +19,15 @@ import { useDataStore } from "@/lib/data-store";
 import { searchContributorsLocal } from "@/lib/data-selectors";
 import { contributionSchema } from "@/lib/validations";
 import { Select } from "@/components/ui/Select";
+import { AppLink } from "@/lib/client-nav";
+import { normalizeGoodsItemName } from "@/lib/goods-tracking";
+import { GoodsNameCombobox } from "@/components/goods/GoodsNameCombobox";
+import { collectOtherGoodsNames } from "@/lib/goods-name-suggestions";
+import type { ContributionItem } from "@/lib/types";
 
 type GoodsRow = {
   key: string;
+  goods_item_id: string;
   item_name: string;
   quantity: string;
 };
@@ -36,9 +42,22 @@ type SearchHit = {
 function emptyItem(): GoodsRow {
   return {
     key: crypto.randomUUID(),
+    goods_item_id: "",
     item_name: "",
     quantity: "",
   };
+}
+
+function catalogIdForLine(
+  line: ContributionItem,
+  goodsIds: { id: string; name: string }[]
+): string {
+  if (line.goods_item_id) return line.goods_item_id;
+  const match = goodsIds.find(
+    (g) =>
+      normalizeGoodsItemName(g.name) === normalizeGoodsItemName(line.item_name)
+  );
+  return match?.id ?? "";
 }
 
 export function ContributionForm({
@@ -50,7 +69,8 @@ export function ContributionForm({
 }) {
   const { navigate, back } = useClientNav();
   const toast = useToast();
-  const { refresh, contributors, contributions } = useDataStore();
+  const { refresh, contributors, contributions, goodsItems, goodsTrackingReady } =
+    useDataStore();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -72,18 +92,34 @@ export function ContributionForm({
     initial?.contribution_date ?? todayISODate()
   );
   const [notes, setNotes] = useState(initial?.notes ?? "");
-  const [items, setItems] = useState<GoodsRow[]>(
-    initial?.contribution_items?.length
-      ? initial.contribution_items.map((i) => ({
-          key: i.id,
-          item_name: i.item_name,
-          quantity: i.quantity != null ? String(i.quantity) : "",
-        }))
-      : [emptyItem()]
-  );
+  const [items, setItems] = useState<GoodsRow[]>(() => {
+    if (!initial?.contribution_items?.length) return [emptyItem()];
+    return initial.contribution_items.map((i) => ({
+      key: i.id,
+      goods_item_id: catalogIdForLine(i, goodsItems),
+      item_name: i.item_name,
+      quantity: i.quantity != null ? String(i.quantity) : "",
+    }));
+  });
 
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [showHits, setShowHits] = useState(false);
+
+  const goodsCatalogSuggestions = useMemo(
+    () =>
+      goodsItems.map((g) => ({
+        id: g.id,
+        name: g.name,
+        target_quantity: Number(g.target_quantity),
+        unit: g.unit,
+      })),
+    [goodsItems]
+  );
+
+  const otherGoodsNames = useMemo(
+    () => collectOtherGoodsNames(goodsItems, contributions),
+    [goodsItems, contributions]
+  );
 
   useEffect(() => {
     if (mode === "edit") return;
@@ -135,11 +171,15 @@ export function ContributionForm({
       items:
         type === "goods"
           ? items
-              .filter((i) => i.item_name.trim())
-              .map((i) => ({
-                item_name: i.item_name,
-                quantity: i.quantity ? Number(i.quantity) : null,
-              }))
+              .filter((i) => i.goods_item_id || i.item_name.trim())
+              .map((i) => {
+                const catalog = goodsItems.find((g) => g.id === i.goods_item_id);
+                return {
+                  goods_item_id: i.goods_item_id || null,
+                  item_name: catalog?.name ?? i.item_name.trim(),
+                  quantity: i.quantity ? Number(i.quantity) : null,
+                };
+              })
           : [],
     };
 
@@ -310,36 +350,63 @@ export function ContributionForm({
           </div>
         ) : (
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm font-medium text-foreground">Items</p>
               <p className="text-xs text-muted">
-                Add as many items as needed for the same contributor
+                Pick tracked items and enter quantities
               </p>
             </div>
-            {items.map((item, index) => (
+            {!goodsTrackingReady && (
+              <Alert variant="info">
+                Goods quantity targets are not set up on the database yet. You can still
+                type item names; tracking will work after migration 004 is applied.
+              </Alert>
+            )}
+            {goodsTrackingReady && goodsItems.length === 0 && (
+              <Alert variant="info">
+                No targets yet — type a name and pick a match or add as new. Set targets on{" "}
+                <AppLink href="/goods-tracking" className="font-medium text-accent hover:underline">
+                  Goods tracking
+                </AppLink>{" "}
+                when ready.
+              </Alert>
+            )}
+            {items.map((item, index) => {
+              const unit =
+                goodsItems.find((g) => g.id === item.goods_item_id)?.unit ?? "";
+              return (
               <div
                 key={item.key}
-                className="grid gap-3 rounded-md border border-border bg-surface/50 p-3 sm:grid-cols-[1fr_120px_auto]"
+                className="grid gap-3 rounded-md border border-border bg-surface/50 p-3 sm:grid-cols-[1fr_140px_auto]"
               >
-                <Input
-                  label={index === 0 ? "Item Name" : undefined}
+                <GoodsNameCombobox
+                  label={index === 0 ? "Item name" : undefined}
                   required
+                  disabled={pending}
                   value={item.item_name}
-                  onChange={(e) =>
+                  goodsItemId={item.goods_item_id}
+                  catalog={goodsCatalogSuggestions}
+                  otherNames={otherGoodsNames}
+                  placeholder="Item name *"
+                  onChange={(next) =>
                     setItems((prev) =>
                       prev.map((row) =>
                         row.key === item.key
-                          ? { ...row, item_name: e.target.value }
+                          ? {
+                              ...row,
+                              goods_item_id: next.goods_item_id,
+                              item_name: next.item_name,
+                            }
                           : row
                       )
                     )
                   }
-                  placeholder="Item name *"
                 />
                 <Input
-                  label={index === 0 ? "Quantity" : undefined}
+                  label={index === 0 ? (unit ? `Quantity (${unit})` : "Quantity") : undefined}
+                  required
                   type="number"
-                  min="0"
+                  min="0.01"
                   step="0.01"
                   value={item.quantity}
                   onChange={(e) =>
@@ -351,7 +418,8 @@ export function ContributionForm({
                       )
                     )
                   }
-                  placeholder="Qty"
+                  placeholder="Qty *"
+                  disabled={pending}
                 />
                 <div className={`flex ${index === 0 ? "items-end" : "items-center"}`}>
                   <button
@@ -367,7 +435,8 @@ export function ContributionForm({
                   </button>
                 </div>
               </div>
-            ))}
+            );
+            })}
             <button
               type="button"
               onClick={() => setItems((prev) => [...prev, emptyItem()])}
