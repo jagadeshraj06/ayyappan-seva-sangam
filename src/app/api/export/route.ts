@@ -1,12 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { ACCESS_COOKIE, verifyAccessToken } from "@/lib/auth";
-import { getContributions, getContributorById } from "@/lib/queries";
+import {
+  getContributions,
+  getContributorById,
+  getGoodsTargetProgress,
+} from "@/lib/queries";
 import {
   contributionsToRows,
+  goodsLinesToRows,
+  goodsTargetProgressToRows,
+  goodsTargetToCSV,
   sortDateWise,
   sortNameWise,
   toCSV,
+  toGoodsTargetXLSXBuffer,
   toXLSXBuffer,
 } from "@/lib/export";
 import type {
@@ -43,6 +51,37 @@ export async function GET(request: NextRequest) {
   };
 
   try {
+    if (scope === "goods-targets") {
+      const goodsTargetRows = goodsTargetProgressToRows(
+        await getGoodsTargetProgress()
+      );
+      const stamp = new Date().toISOString().slice(0, 10);
+      const filename = `sri-sabari-giri-vasan-ayyappan-seva-sangam-goods-targets-${stamp}`;
+
+      if (format === "csv") {
+        const csv = goodsTargetToCSV(goodsTargetRows);
+        return new NextResponse(csv, {
+          headers: {
+            "Content-Type": "text/csv; charset=utf-8",
+            "Content-Disposition": `attachment; filename="${filename}.csv"`,
+          },
+        });
+      }
+
+      const buffer = await toGoodsTargetXLSXBuffer(goodsTargetRows, {
+        website: request.nextUrl.origin,
+        scopeLabel: "goods-targets",
+      });
+
+      return new NextResponse(new Uint8Array(buffer), {
+        headers: {
+          "Content-Type":
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "Content-Disposition": `attachment; filename="${filename}.xlsx"`,
+        },
+      });
+    }
+
     let contributions;
 
     if (scope === "contributor") {
@@ -60,6 +99,22 @@ export async function GET(request: NextRequest) {
       contributions = data.contributions;
     } else if (scope === "all") {
       const result = await getContributions({ page: 1, pageSize: 10000 });
+      contributions = result.data;
+    } else if (scope === "filtered") {
+      const result = await getContributions({
+        ...filters,
+        page: 1,
+        pageSize: 10000,
+      });
+      contributions = result.data;
+    } else if (scope === "pending-goods") {
+      const result = await getContributions({
+        ...filters,
+        type: "goods",
+        status: "pending",
+        page: 1,
+        pageSize: 10000,
+      });
       contributions = result.data;
     } else if (scope === "pending" || scope === "paid") {
       const result = await getContributions({
@@ -90,6 +145,10 @@ export async function GET(request: NextRequest) {
     }
 
     const rows = contributionsToRows(contributions);
+    const goodsLineRows = goodsLinesToRows(contributions);
+    const goodsTargetRows = goodsTargetProgressToRows(
+      await getGoodsTargetProgress()
+    );
     const stamp = new Date().toISOString().slice(0, 10);
     const filename = `sri-sabari-giri-vasan-ayyappan-seva-sangam-${scope}-${stamp}`;
 
@@ -103,16 +162,29 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const buffer = await toXLSXBuffer(rows, "Contributions", {
-      website: request.nextUrl.origin,
-      scopeLabel: scope,
-      fromDate: filters.fromDate,
-      toDate: filters.toDate,
-      year: filters.year,
-      month: filters.month,
-      status: filters.status || (scope === "pending" || scope === "paid" ? scope : undefined),
-      dataDates: contributions.map((c) => c.contribution_date),
-    });
+    const exportStatus =
+      filters.status ||
+      (scope === "pending" || scope === "paid"
+        ? scope
+        : scope === "pending-goods"
+          ? "pending"
+          : undefined);
+
+    const buffer = await toXLSXBuffer(
+      rows,
+      "Contributions",
+      {
+        website: request.nextUrl.origin,
+        scopeLabel: scope,
+        fromDate: filters.fromDate,
+        toDate: filters.toDate,
+        year: filters.year,
+        month: filters.month,
+        status: exportStatus,
+        dataDates: contributions.map((c) => c.contribution_date),
+      },
+      { goodsLineRows, goodsTargetRows }
+    );
 
     return new NextResponse(new Uint8Array(buffer), {
       headers: {

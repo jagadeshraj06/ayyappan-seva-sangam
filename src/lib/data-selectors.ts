@@ -321,9 +321,14 @@ export function selectReportData(
         phone: c.contributors.phone,
         item_name: item.item_name,
         quantity: item.quantity,
+        unit: item.unit ?? null,
+        status: (c.status ?? "paid") as ContributionStatus,
+        contribution_id: c.id,
         notes: c.notes,
       }))
     );
+
+  const pendingGoodsLines = goodsItems.filter((g) => g.status === "pending");
 
   const monthMap = new Map<
     string,
@@ -355,6 +360,11 @@ export function selectReportData(
       .map(([date, v]) => ({ date, ...v }))
       .sort((a, b) => b.date.localeCompare(a.date)),
     goodsItems,
+    pendingGoodsLines,
+    pendingGoodsContributions: contributions.filter(
+      (c) =>
+        c.contribution_type === "goods" && (c.status ?? "paid") === "pending"
+    ).length,
     monthly: Array.from(monthMap.entries())
       .map(([month, v]) => ({ month, ...v }))
       .sort((a, b) => b.month.localeCompare(a.month)),

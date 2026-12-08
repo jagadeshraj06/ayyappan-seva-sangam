@@ -52,6 +52,10 @@ export interface GoodsTrackingRow {
   targetQuantity: number;
   unit: string;
   totalContributed: number;
+  /** Quantity from contributions marked paid */
+  paidContributed: number;
+  /** Quantity from contributions still pending */
+  pendingContributed: number;
   remaining: number;
   contributors: GoodsContributorLine[];
 }

@@ -9,6 +9,9 @@ import type {
   PaginatedResult,
 } from "@/lib/types";
 import { digitsOnly } from "@/lib/format";
+import { isGoodsTrackingSchemaError } from "@/lib/goods-schema";
+import { selectGoodsTracking } from "@/lib/goods-tracking";
+import type { GoodsCatalogItem, GoodsTrackingRow } from "@/lib/types";
 
 const CONTRIBUTION_SELECT = `
   *,
@@ -379,6 +382,27 @@ function reportDateBounds(filters: ReportFilters) {
   return { from, to };
 }
 
+/** Catalog targets with received / remaining from all goods contributions. */
+export async function getGoodsTargetProgress(): Promise<GoodsTrackingRow[]> {
+  const supabase = getSupabaseAdmin();
+  const [goodsRes, contribRes] = await Promise.all([
+    supabase.from("goods_items").select("*").order("name", { ascending: true }),
+    getContributions({ page: 1, pageSize: 10000 }),
+  ]);
+
+  if (goodsRes.error && isGoodsTrackingSchemaError(goodsRes.error)) {
+    return [];
+  }
+  if (goodsRes.error) throw new Error(goodsRes.error.message);
+
+  const catalog = (goodsRes.data ?? []).map((row) => ({
+    ...row,
+    target_quantity: Number(row.target_quantity),
+  })) as GoodsCatalogItem[];
+
+  return selectGoodsTracking(catalog, contribRes.data);
+}
+
 export async function getReportData(filters: ReportFilters = {}) {
   const supabase = getSupabaseAdmin();
   const { from, to } = reportDateBounds(filters);
@@ -386,6 +410,9 @@ export async function getReportData(filters: ReportFilters = {}) {
   let query = supabase.from("contributions").select(CONTRIBUTION_SELECT);
   if (from) query = query.gte("contribution_date", from);
   if (to) query = query.lte("contribution_date", to);
+  if (filters.status) {
+    query = query.eq("status", filters.status);
+  }
 
   const { data, error } = await query
     .order("contribution_date", { ascending: false });
@@ -440,6 +467,9 @@ export async function getReportData(filters: ReportFilters = {}) {
         phone: c.contributors.phone,
         item_name: item.item_name,
         quantity: item.quantity,
+        unit: item.unit ?? null,
+        status: c.status ?? "paid",
+        contribution_id: c.id,
         notes: c.notes,
       }))
     );

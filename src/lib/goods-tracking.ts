@@ -46,13 +46,18 @@ export function selectGoodsTracking(
     .map((gi) => {
       const byContributor = new Map<string, GoodsContributorLine>();
       let total = 0;
+      let paidContributed = 0;
+      let pendingContributed = 0;
 
       for (const c of goodsContributions) {
+        const isPending = (c.status ?? "paid") === "pending";
         for (const line of c.contribution_items ?? []) {
           if (!lineMatchesCatalog(line, gi)) continue;
           const qty = Number(line.quantity ?? 0);
           if (!qty || qty <= 0) continue;
           total += qty;
+          if (isPending) pendingContributed += qty;
+          else paidContributed += qty;
           const existing = byContributor.get(c.contributor_id);
           if (existing) {
             existing.quantity += qty;
@@ -73,6 +78,8 @@ export function selectGoodsTracking(
         targetQuantity: target,
         unit: gi.unit,
         totalContributed: total,
+        paidContributed,
+        pendingContributed,
         remaining: Math.max(0, target - total),
         contributors: [...byContributor.values()].sort((a, b) =>
           a.contributorName.localeCompare(b.contributorName)

@@ -19,7 +19,11 @@ export function GoodsItemSummaryStats({ selection }: { selection: GoodsSelection
         <StatCard
           label="Contributed"
           value={formatGoodsQuantity(row.totalContributed, row.unit)}
-          hint={`${row.contributors.length} contributor${row.contributors.length === 1 ? "" : "s"}`}
+          hint={
+            row.pendingContributed > 0
+              ? `${formatGoodsQuantity(row.paidContributed, row.unit)} paid · ${formatGoodsQuantity(row.pendingContributed, row.unit)} pending`
+              : `${row.contributors.length} contributor${row.contributors.length === 1 ? "" : "s"}`
+          }
         />
         <StatCard
           label="Remaining"

@@ -4,6 +4,7 @@ import ExcelJS from "exceljs";
 import * as XLSX from "xlsx";
 import { BRAND_NAME, BRAND_SHORT } from "@/lib/brand";
 import type { ContributionWithRelations, PurchaseComputed } from "./types";
+import type { GoodsTrackingRow } from "./types";
 import {
   formatAmountOrItems,
   formatContributionStatus,
@@ -34,6 +35,57 @@ export type ExportRow = {
   Amount: number | "";
   Notes: string;
 };
+
+export const GOODS_LINE_EXPORT_COLUMNS = [
+  "Date",
+  "Contributor",
+  "Phone",
+  "Item",
+  "Quantity",
+  "Unit",
+  "Status",
+  "Notes",
+] as const;
+
+export type GoodsLineExportRow = {
+  Date: string;
+  Contributor: string;
+  Phone: string;
+  Item: string;
+  Quantity: number | string;
+  Unit: string;
+  Status: string;
+  Notes: string;
+};
+
+export const GOODS_TARGET_EXPORT_COLUMNS = [
+  "Item",
+  "Unit",
+  "Target quantity",
+  "Received quantity",
+  "Pending quantity",
+] as const;
+
+export type GoodsTargetExportRow = {
+  Item: string;
+  Unit: string;
+  "Target quantity": number;
+  "Received quantity": number;
+  "Pending quantity": number;
+};
+
+/** Target vs received vs remaining (all contributions, catalog items only). */
+export function goodsTargetProgressToRows(
+  rows: GoodsTrackingRow[]
+): GoodsTargetExportRow[] {
+  return rows.map((row) => ({
+    Item: row.goodsItem.name,
+    Unit: row.unit,
+    "Target quantity": row.targetQuantity,
+    "Received quantity": row.totalContributed,
+    "Pending quantity": row.remaining,
+  }));
+}
 
 export const PURCHASE_EXPORT_COLUMNS = [
   "Item",
@@ -85,6 +137,32 @@ const MONTH_NAMES = [
   "November",
   "December",
 ];
+
+/** One row per goods line item (includes pending and paid). */
+export function goodsLinesToRows(
+  contributions: ContributionWithRelations[]
+): GoodsLineExportRow[] {
+  const lines: GoodsLineExportRow[] = [];
+
+  for (const c of contributions) {
+    if (c.contribution_type !== "goods") continue;
+    const status = formatContributionStatus(c.status ?? "paid");
+    for (const item of c.contribution_items ?? []) {
+      lines.push({
+        Date: formatDate(c.contribution_date),
+        Contributor: c.contributors.name,
+        Phone: formatPhone(c.contributors.phone),
+        Item: item.item_name,
+        Quantity: item.quantity != null ? Number(item.quantity) : "",
+        Unit: item.unit?.trim() ?? "",
+        Status: status,
+        Notes: c.notes ?? "",
+      });
+    }
+  }
+
+  return lines.sort((a, b) => b.Date.localeCompare(a.Date));
+}
 
 export function contributionsToRows(
   contributions: ContributionWithRelations[]
@@ -155,16 +233,13 @@ function logoPath(): string {
   return path.join(process.cwd(), "public", "brand", "logo.jpg");
 }
 
-async function buildBrandedWorkbook(
+async function addBrandedSheet(
+  workbook: ExcelJS.Workbook,
   sheetName: string,
   columns: readonly string[],
   rows: Record<string, unknown>[],
   meta: ExportMeta = {}
-): Promise<Buffer> {
-  const workbook = new ExcelJS.Workbook();
-  workbook.creator = BRAND_SHORT;
-  workbook.created = new Date();
-
+) {
   const worksheet = workbook.addWorksheet(sheetName.slice(0, 31), {
     views: [{ state: "frozen", ySplit: 6 }],
   });
@@ -264,6 +339,27 @@ async function buildBrandedWorkbook(
   if ((worksheet.getColumn(1).width ?? 12) < 14) {
     worksheet.getColumn(1).width = 14;
   }
+}
+
+async function buildBrandedWorkbook(
+  sheetName: string,
+  columns: readonly string[],
+  rows: Record<string, unknown>[],
+  meta: ExportMeta = {},
+  extraSheets: Array<{
+    name: string;
+    columns: readonly string[];
+    rows: Record<string, unknown>[];
+  }> = []
+): Promise<Buffer> {
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = BRAND_SHORT;
+  workbook.created = new Date();
+
+  await addBrandedSheet(workbook, sheetName, columns, rows, meta);
+  for (const sheet of extraSheets) {
+    await addBrandedSheet(workbook, sheet.name, sheet.columns, sheet.rows, meta);
+  }
 
   const arrayBuffer = await workbook.xlsx.writeBuffer();
   return Buffer.from(arrayBuffer);
@@ -294,12 +390,63 @@ export function toCSV(rows: ExportRow[]): string {
   return XLSX.utils.sheet_to_csv(worksheet);
 }
 
+export function goodsTargetToCSV(rows: GoodsTargetExportRow[]): string {
+  const worksheet = rowsToSheet(
+    rows as unknown as Record<string, unknown>[],
+    GOODS_TARGET_EXPORT_COLUMNS
+  );
+  return XLSX.utils.sheet_to_csv(worksheet);
+}
+
+export async function toGoodsTargetXLSXBuffer(
+  rows: GoodsTargetExportRow[],
+  meta: ExportMeta = {}
+): Promise<Buffer> {
+  return buildBrandedWorkbook(
+    "Goods targets",
+    GOODS_TARGET_EXPORT_COLUMNS,
+    rows as unknown as Record<string, unknown>[],
+    meta
+  );
+}
+
 export async function toXLSXBuffer(
   rows: ExportRow[],
   sheetName = "Contributions",
-  meta: ExportMeta = {}
+  meta: ExportMeta = {},
+  options: {
+    goodsLineRows?: GoodsLineExportRow[];
+    goodsTargetRows?: GoodsTargetExportRow[];
+  } = {}
 ): Promise<Buffer> {
-  return buildBrandedWorkbook(sheetName, CONTRIBUTION_EXPORT_COLUMNS, rows, meta);
+  const extraSheets: Array<{
+    name: string;
+    columns: readonly string[];
+    rows: Record<string, unknown>[];
+  }> = [];
+
+  if ((options.goodsTargetRows?.length ?? 0) > 0) {
+    extraSheets.push({
+      name: "Goods targets",
+      columns: GOODS_TARGET_EXPORT_COLUMNS,
+      rows: options.goodsTargetRows as unknown as Record<string, unknown>[],
+    });
+  }
+  if ((options.goodsLineRows?.length ?? 0) > 0) {
+    extraSheets.push({
+      name: "Goods lines",
+      columns: GOODS_LINE_EXPORT_COLUMNS,
+      rows: options.goodsLineRows as unknown as Record<string, unknown>[],
+    });
+  }
+
+  return buildBrandedWorkbook(
+    sheetName,
+    CONTRIBUTION_EXPORT_COLUMNS,
+    rows,
+    meta,
+    extraSheets
+  );
 }
 
 export function purchasesToCSV(rows: PurchaseExportRow[]): string {
