@@ -9,6 +9,7 @@ import { selectReportData } from "@/lib/data-selectors";
 import { selectGoodsTracking, formatGoodsQuantity } from "@/lib/goods-tracking";
 import { formatCurrency, formatDate } from "@/lib/format";
 import { ContributionStatusBadge } from "@/components/ui/Badge";
+import { ExportDownloadLink } from "@/components/ui/ExportDownloadLink";
 
 const currentYear = new Date().getFullYear();
 
@@ -214,18 +215,18 @@ export function ReportsView() {
               </select>
             </label>
 
-            <a
+            <ExportDownloadLink
               href={exportHref}
               className="inline-flex cursor-pointer items-center justify-center rounded-md bg-accent px-4 py-2.5 text-sm font-medium text-white transition-[colors,transform,box-shadow] duration-200 ease-out hover:scale-[1.04] hover:bg-accent-hover hover:shadow-md active:scale-[0.98]"
             >
               Download
-            </a>
+            </ExportDownloadLink>
           </div>
           <p className="mt-2 text-xs text-muted">
             Excel exports for contributions also include{" "}
             <strong className="font-medium text-foreground">Goods targets</strong> and{" "}
             <strong className="font-medium text-foreground">Goods lines</strong> sheets.
-            Use &quot;Goods target progress only&quot; for target / received / pending only.
+            Use “Goods target progress only” for target / received / pending only.
           </p>
         </div>
       </Card>
@@ -259,12 +260,12 @@ export function ReportsView() {
                 pending goods contributions.
               </p>
             </div>
-            <a
+            <ExportDownloadLink
               href={goodsTargetExportHref}
               className="inline-flex shrink-0 cursor-pointer items-center justify-center rounded-md border border-border-strong bg-white px-3 py-2 text-sm font-medium text-foreground transition-[colors,transform] hover:scale-[1.02] hover:bg-surface"
             >
               Download report
-            </a>
+            </ExportDownloadLink>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
