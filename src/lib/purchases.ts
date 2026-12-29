@@ -1,11 +1,10 @@
 import { getSupabaseAdmin } from "@/lib/supabase/server";
+import { filterPurchases } from "@/lib/data-selectors";
 import {
   computePaymentStatus,
   isDueSoon,
 } from "@/lib/format";
 import type {
-  PaginatedResult,
-  PaymentStatus,
   Purchase,
   PurchaseComputed,
   PurchaseDashboardStats,
@@ -42,18 +41,6 @@ export function enrichPurchase(row: PurchaseRow): PurchaseComputed {
       status !== "paid" && isDueSoon(row.due_date, DUE_SOON_DAYS),
     purchase_payments: payments,
   };
-}
-
-function matchesStatusFilter(
-  purchase: PurchaseComputed,
-  status?: PaymentStatus | "",
-  pendingOnly?: boolean,
-  overdueOnly?: boolean
-): boolean {
-  if (overdueOnly) return purchase.status === "overdue";
-  if (pendingOnly) return purchase.pending_amount > 0;
-  if (status) return purchase.status === status;
-  return true;
 }
 
 async function signedUrl(path: string | null | undefined): Promise<string | null> {
@@ -115,63 +102,28 @@ export async function getPurchaseDashboardStats(): Promise<PurchaseDashboardStat
   };
 }
 
-export async function getPurchases(
-  filters: PurchaseFilters = {}
-): Promise<PaginatedResult<PurchaseComputed>> {
+export async function getPurchasesForExport(
+  filters: Omit<PurchaseFilters, "page" | "pageSize">
+): Promise<PurchaseComputed[]> {
   const supabase = getSupabaseAdmin();
-  const page = Math.max(1, filters.page ?? 1);
-  const pageSize = Math.min(10000, Math.max(1, filters.pageSize ?? 20));
+  const purchases: PurchaseComputed[] = [];
+  const batchSize = 1000;
+  for (let offset = 0; ; ) {
+    const { data, error } = await supabase
+      .from("purchases")
+      .select("*, purchase_payments(*)")
+      .order("purchase_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(offset, offset + batchSize - 1);
 
-  let query = supabase
-    .from("purchases")
-    .select("*, purchase_payments(*)")
-    .order("purchase_date", { ascending: false })
-    .order("created_at", { ascending: false });
-
-  if (filters.item?.trim()) {
-    query = query.ilike("item_name", `%${filters.item.trim()}%`);
+    if (error) throw new Error(error.message);
+    if (!data?.length) break;
+    purchases.push(...(data as PurchaseRow[]).map(enrichPurchase));
+    offset += data.length;
   }
-  if (filters.vendor?.trim()) {
-    query = query.ilike("vendor_name", `%${filters.vendor.trim()}%`);
-  }
-  if (filters.fromDate) {
-    query = query.gte("purchase_date", filters.fromDate);
-  }
-  if (filters.toDate) {
-    query = query.lte("purchase_date", filters.toDate);
-  }
-  if (filters.dueFrom) {
-    query = query.gte("due_date", filters.dueFrom);
-  }
-  if (filters.dueTo) {
-    query = query.lte("due_date", filters.dueTo);
-  }
-
-  const { data, error } = await query;
-  if (error) throw new Error(error.message);
-
-  let rows = ((data ?? []) as PurchaseRow[]).map(enrichPurchase);
-  rows = rows.filter((p) =>
-    matchesStatusFilter(
-      p,
-      filters.status,
-      filters.pendingOnly,
-      filters.overdueOnly
-    )
-  );
-
-  const total = rows.length;
-  const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const safePage = Math.min(page, totalPages);
-  const start = (safePage - 1) * pageSize;
-
-  return {
-    data: rows.slice(start, start + pageSize),
-    total,
-    page: safePage,
-    pageSize,
-    totalPages: total === 0 ? 0 : totalPages,
-  };
+  return filterPurchases(purchases, { ...filters, pageSize: purchases.length })
+    .data;
 }
 
 export async function getPurchaseById(

@@ -1,7 +1,12 @@
 "use client";
 
+import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { AppLink, useClientNav } from "@/lib/client-nav";
+
+const downloadLinkClass =
+  "cursor-pointer rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-surface";
+const purchaseExportPath = "/api/export-purchases";
 
 export function PurchaseFilters({
   values,
@@ -9,6 +14,14 @@ export function PurchaseFilters({
   values: Record<string, string | undefined>;
 }) {
   const { navigate } = useClientNav();
+  const [scope, setScope] = useState("all");
+  const [format, setFormat] = useState("xlsx");
+  const exportParams = new URLSearchParams({ scope, format });
+  if (scope === "filtered") {
+    for (const [key, value] of Object.entries(values)) {
+      if (value) exportParams.set(key, value);
+    }
+  }
   const formKey = Object.entries(values)
     .filter(([, v]) => v)
     .map(([k, v]) => `${k}=${v}`)
@@ -129,10 +142,38 @@ export function PurchaseFilters({
           Download
         </span>
         <a
-          href="/api/export-purchases?format=xlsx&scope=pending"
-          className="cursor-pointer rounded-md border border-border-strong px-3 py-1.5 text-sm hover:bg-surface"
+          href={`${purchaseExportPath}?format=xlsx&scope=pending`}
+          className={downloadLinkClass}
         >
           Pending list
+        </a>
+        <select
+          aria-label="Purchases to download"
+          value={scope}
+          onChange={(event) => setScope(event.target.value)}
+          className="rounded-md border border-border-strong px-3 py-1.5 text-sm"
+        >
+          <option value="all">All purchases</option>
+          <option value="filtered">Current filters</option>
+          <option value="paid">Paid purchases</option>
+          <option value="partially_paid">Partially paid purchases</option>
+          <option value="pending">Pending balances</option>
+          <option value="overdue">Overdue purchases</option>
+        </select>
+        <select
+          aria-label="Download format"
+          value={format}
+          onChange={(event) => setFormat(event.target.value)}
+          className="rounded-md border border-border-strong px-3 py-1.5 text-sm"
+        >
+          <option value="xlsx">Excel (.xlsx)</option>
+          <option value="csv">CSV (.csv)</option>
+        </select>
+        <a
+          href={`${purchaseExportPath}?${exportParams}`}
+          className={downloadLinkClass}
+        >
+          Download file
         </a>
       </div>
     </div>

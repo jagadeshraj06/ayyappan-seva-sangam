@@ -450,8 +450,19 @@ export async function toXLSXBuffer(
 }
 
 export function purchasesToCSV(rows: PurchaseExportRow[]): string {
-  const worksheet = rowsToSheet(rows, PURCHASE_EXPORT_COLUMNS);
-  return XLSX.utils.sheet_to_csv(worksheet);
+  const safeRows = rows.map((row) => ({
+    ...row,
+    Item: escapePurchaseCSVText(row.Item),
+    Vendor: escapePurchaseCSVText(row.Vendor),
+    Notes: escapePurchaseCSVText(row.Notes),
+  }));
+  const worksheet = rowsToSheet(safeRows, PURCHASE_EXPORT_COLUMNS);
+  return "\uFEFF" + XLSX.utils.sheet_to_csv(worksheet);
+}
+
+function escapePurchaseCSVText(value: string): string {
+  // Keep user-entered text from being interpreted as a spreadsheet formula.
+  return /^[\t\r\n]|^\s*[=+\-@＝＋－＠]/u.test(value) ? `'${value}` : value;
 }
 
 export async function purchasesToXLSXBuffer(

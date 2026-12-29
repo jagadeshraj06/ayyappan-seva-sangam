@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { ACCESS_COOKIE, verifyAccessToken } from "@/lib/auth";
-import { getPurchases } from "@/lib/purchases";
+import { getPurchasesForExport } from "@/lib/purchases";
 import {
   purchasesToCSV,
   purchasesToRows,
@@ -20,7 +20,7 @@ export async function GET(request: NextRequest) {
   }
 
   const { searchParams } = request.nextUrl;
-  const format = (searchParams.get("format") || "xlsx") as "xlsx" | "csv";
+  const format = searchParams.get("format") || "xlsx";
   const scope = searchParams.get("scope") || "pending";
 
   const quick = searchParams.get("quick") || undefined;
@@ -34,8 +34,6 @@ export async function GET(request: NextRequest) {
     dueTo: searchParams.get("dueTo") || undefined,
     pendingOnly: false,
     overdueOnly: false,
-    page: 1,
-    pageSize: 10000,
   };
 
   if (scope === "pending") {
@@ -44,14 +42,17 @@ export async function GET(request: NextRequest) {
   } else if (scope === "overdue") {
     filters.overdueOnly = true;
     filters.status = undefined;
+  } else if (scope === "paid" || scope === "partially_paid") {
+    filters.status = scope;
   } else if (scope === "filtered") {
     filters.pendingOnly = quick === "pending";
     filters.overdueOnly = quick === "overdue";
+    if (filters.pendingOnly || filters.overdueOnly) filters.status = undefined;
   }
 
   try {
-    const result = await getPurchases(filters);
-    const rows = purchasesToRows(result.data);
+    const purchases = await getPurchasesForExport(filters);
+    const rows = purchasesToRows(purchases);
     const stamp = new Date().toISOString().slice(0, 10);
     const filename = `sangam-purchases-${scope}-${stamp}`;
 
@@ -59,6 +60,7 @@ export async function GET(request: NextRequest) {
       const csv = purchasesToCSV(rows);
       return new NextResponse(csv, {
         headers: {
+          "Cache-Control": "private, no-store",
           "Content-Type": "text/csv; charset=utf-8",
           "Content-Disposition": `attachment; filename="${filename}.csv"`,
         },
@@ -74,12 +76,13 @@ export async function GET(request: NextRequest) {
         fromDate: filters.fromDate,
         toDate: filters.toDate,
         status: filters.status,
-        dataDates: result.data.map((p) => p.purchase_date),
+        dataDates: purchases.map((p) => p.purchase_date),
       }
     );
 
     return new NextResponse(new Uint8Array(buffer), {
       headers: {
+        "Cache-Control": "private, no-store",
         "Content-Type":
           "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "Content-Disposition": `attachment; filename="${filename}.xlsx"`,
